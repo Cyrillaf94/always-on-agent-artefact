@@ -7,26 +7,76 @@
       "service": "signing-service",
       "version": "v2.1.4",
       "confidence": 0.3,
-      "rationale": "Config-only deploy (config/prod.yaml) that reduced the pre-signed URL TTL, which the cdn-upload-latency runbook lists as a possible cause of upload stalls. However, the evidence is weak. The issue says slowness began intermittently about 2 days ago, which is before this deploy (2026-05-17T11:22Z, ~22h before the report). The deploy is also well outside the runbook's 6-hour correlation window. It could explain the shift to 'consistent' slowness, but that is not established."
+      "rationale": "Only deploy in the 96h window. It changed config/prod.yaml to reduce the signed-URL TTL, and the runbook cdn-upload-latency.md names a signed-URL TTL problem as a possible cause. However, it went out 2026-05-17T11:22Z, about 22h before the ticket. The ticket says symptoms started intermittently about 2 days ago, which is before this deploy. The runbook's 6-hour deploy-to-onset window is also not met. The deploy cannot explain the earlier intermittent onset, though it could have made things worse (now consistent)."
     }
   ],
   "runbook": "cdn-upload-latency.md",
-  "root_cause": "Not confirmed. Upload latency on POST /uploads/images has tripled, with no backend errors and a normal CDN dashboard. This matches the cdn-upload-latency runbook pattern. Candidates are (a) CDN config drift or a vendor update, (b) an ISP routing issue, or (c) the signed-URL TTL change in signing-service v2.1.4. The onset (~2 days ago, intermittent) predates the v2.1.4 deploy, and the deploy falls outside the runbook's 6-hour window. The TTL change is therefore at most a contributing factor to the 'now consistent' phase. The runbook's first check (latency by region) has not been done, so the cause cannot yet be assigned.",
+  "root_cause": "Not confirmed. Upload latency on POST /uploads/images has tripled on iOS and Android, with no backend errors and normal CDN traffic. This matches the cdn-upload-latency.md pattern. The possible causes are a CDN config drift or vendor update, an ISP routing issue, or a signed-URL TTL problem. The signing-service v2.1.4 TTL reduction (config-only) is the only recent deploy and may have worsened the problem. The onset about 2 days ago predates that deploy, so a separate cause, such as CDN path drift, probably started the intermittent slowness.",
   "recommended_fix": [
-    "Run the runbook's first check: compare POST upload latency by region in the CDN dashboard (Uploads \u2192 POST). If only one region is bad, file with the CDN vendor. If all regions are bad, it is our problem and the severity should be raised.",
-    "Check for a CDN vendor update or config drift starting around 2026-05-16, which is when the intermittent slowness began.",
-    "Check signing-service signature-validation latency and the URL TTL expiry/retry rate for upload requests since 2026-05-17T11:22Z. If uploads are stalling on signature validation or retrying after expiry, v2.1.4 is contributing.",
-    "If the TTL is implicated, set URL_TTL_SECONDS in signing-service/config/prod.yaml to 3600 (or roll back to v2.1.3) in coordination with security. v2.1.4 was a deliberate security-review change, so do not revert it before evidence supports it.",
-    "Collect client-side timing (mobile app upload traces) to separate time spent on signing, on the CDN edge, and on the origin."
+    "Follow the runbook's first check: compare upload latency by region on the CDN dashboard (Uploads \u2192 POST). If only one region is bad, open a case with the CDN vendor. If all regions are bad, treat it as our problem.",
+    "Pin down the exact onset time from POST /uploads/images latency metrics and compare it with the signing-service v2.1.4 deploy at 2026-05-17T11:22Z. Check whether latency stepped up at the deploy or was already elevated.",
+    "Check for recent CDN vendor config or edge changes around 2026-05-16.",
+    "Check signing-service logs and metrics for signature validation time, expired-URL retries and re-signing rates after v2.1.4.",
+    "If latency stepped up at the deploy, or the signing metrics show retries, restore URL_TTL_SECONDS to 3600 in signing-service/config/prod.yaml (runbook fix) or roll back to v2.1.3. Confirm the fix by watching upload latency."
   ],
   "rollback_recommended": false,
   "notify": [
-    "mobile-oncall",
-    "platform-oncall",
-    "signing-service-owners",
-    "cdn-vendor-liaison",
+    "signing-service on-call",
+    "mobile platform team",
+    "CDN/infrastructure on-call",
     "customer-support"
   ],
-  "summary": "Mobile product-photo uploads (iOS and Android) take 30-60s, and POST /uploads/images latency has tripled. There are no backend errors and the CDN dashboard looks normal. This is a degradation, not an outage, so I set P2 pending the regional breakdown. Raise to P1/P0 if all regions are affected and uploads start failing. signing-service v2.1.4 (TTL reduced via config) is a low-confidence suspect (0.3) because the slowness began before that deploy and the deploy is outside the runbook's 6-hour window. Rollback is not recommended yet. Next step is to compare latency by region and check signing and CDN config drift. No other open issues are linked.",
-  "status": "ok"
+  "summary": "Mobile image uploads on iOS and Android now take 30-60s, and POST /uploads/images latency has tripled. There are no backend errors and CDN traffic looks normal, which matches the cdn-upload-latency.md runbook. The only recent deploy is signing-service v2.1.4, a config-only change that cut the signed-URL TTL. It is a weak suspect (confidence 0.3) because the symptoms began about 2 days ago, before that deploy, and the runbook's 6-hour window is not met. Rollback is not recommended yet. Check latency by region and the exact onset time first. A config revert is a low-risk follow-up if the data points at the TTL change. The runbook has no severity guide. I rated this P2 because it degrades a user-facing feature across platforms without errors or a stated outage.",
+  "agent_steps": [
+    {
+      "tool": "list_recent_deploys",
+      "input": {
+        "before": "2026-05-18T09:42:11Z",
+        "window_hours": 96
+      },
+      "summary": "1 deploys in window: signing-service v2.1.4",
+      "turn": 1
+    },
+    {
+      "tool": "search_runbooks",
+      "input": {
+        "query": "slow image uploads latency POST /uploads/images mobile"
+      },
+      "summary": "best match: cdn-upload-latency.md",
+      "turn": 1
+    },
+    {
+      "tool": "list_open_issues",
+      "input": {},
+      "summary": "0 other open issues",
+      "turn": 1
+    },
+    {
+      "tool": "get_deploy",
+      "input": {
+        "service": "signing-service",
+        "version": "v2.1.4"
+      },
+      "summary": "signing-service v2.1.4: 1 files, rollback available",
+      "turn": 2
+    },
+    {
+      "tool": "read_runbook",
+      "input": {
+        "name": "cdn-upload-latency.md"
+      },
+      "summary": "read cdn-upload-latency.md (18 lines)",
+      "turn": 2
+    }
+  ],
+  "agent_turns": 3,
+  "status": "ok",
+  "model": "claude-sonnet-5-5",
+  "route": {
+    "tier": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "reason": "Standard incident with a focused symptom.",
+    "signals": [],
+    "router": "heuristic"
+  }
 }
