@@ -54,6 +54,8 @@ The agent runs continuously. Tickets arrive at random times from the incident fe
 
 - `ops_agent/data.py` — loaders for issues, deploys, runbooks, contracts, policy
 - `ops_agent/correlate.py` — deterministic pre-filter: candidate deploys (time window + keyword score) and runbook ranking
-- `ops_agent/client.py` — Anthropic client; the key is read from the project `.env` with `override=True`, so it always wins over a shell-exported `ANTHROPIC_API_KEY`
-- `ops_agent/triage.py` — Claude triage with forced tool use (severity, suspected deploys, runbook, root cause, fix, rollback, who to notify)
-- `ops_agent/compliance.py` — per-rule contract assessment with forced tool use, plus a markdown compliance matrix
+- `ops_agent/client.py` — Anthropic client; the key is read only from the project `.env`; a shell-exported `ANTHROPIC_API_KEY` is ignored
+- `ops_agent/triage.py` — single-call Claude triage via tool use (severity, suspected deploys, runbook, root cause, fix, rollback, who to notify)
+- `ops_agent/router.py` — Haiku picks Haiku / Sonnet / Opus per ticket (heuristic fallback)
+- `ops_agent/investigate.py` — tool-using investigator agent used by the live server
+- `ops_agent/compliance.py` — per-rule contract assessment via tool use, plus a markdown compliance matrix
