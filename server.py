@@ -278,6 +278,7 @@ def make_handler(hub: Hub, agent: Agent, port: int):
             self._send(code, json.dumps(obj).encode())
 
         def do_GET(self):
+            self.path = self.path.split("?", 1)[0]
             if self.path in ("/", "/index.html"):
                 self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             elif self.path == "/dashboard":

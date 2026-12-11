@@ -72,7 +72,7 @@ header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16p
 .card.fresh::before{content:'';position:absolute;inset:-2px;border-radius:16px;background:linear-gradient(90deg,var(--pink),var(--cyan));z-index:-1;animation:freshGlow 2.2s ease-out forwards}
 @keyframes freshGlow{0%{opacity:1;filter:blur(0)}100%{opacity:0;filter:blur(12px)}}
 .card[data-state=thinking]::after{content:'';position:absolute;inset:-2px;border-radius:16px;z-index:-1;
-  background:conic-gradient(from var(--a),transparent 0 55%,var(--violet) 70%,var(--cyan) 85%,transparent 100%);animation:spin 1.4s linear infinite;filter:drop-shadow(0 0 10px var(--violet))}
+  padding:3px;background:conic-gradient(from var(--a),transparent 0 45%,var(--violet) 65%,var(--cyan) 80%,var(--pink) 90%,transparent 100%);animation:spin 1.2s linear infinite;filter:drop-shadow(0 0 12px var(--violet));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 @keyframes spin{to{--a:360deg}}
 .card .inner{position:relative;overflow:hidden;border-radius:10px}
 .card[data-state=thinking] .scan{position:absolute;left:0;right:0;height:40px;top:-40px;background:linear-gradient(180deg,transparent,rgba(0,229,255,.18),transparent);animation:scan 1.3s linear infinite;pointer-events:none}
@@ -195,10 +195,56 @@ ol.fix li{animation:fadeUp .4s both}
 #modal .presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 #modal .presets button{font:11px var(--mono);background:rgba(255,255,255,.05);color:var(--cyan);border:1px solid var(--border);border-radius:999px;padding:4px 10px;cursor:pointer}
 .conn{font:11px var(--mono);color:var(--p0)} .conn.ok{color:var(--muted)}
+
+#floor{position:fixed;left:-50%;right:-50%;bottom:-10%;height:55vh;z-index:0;pointer-events:none;transform:perspective(320px) rotateX(62deg);transform-origin:bottom;
+  background-image:linear-gradient(rgba(255,46,136,.35) 2px,transparent 2px),linear-gradient(90deg,rgba(0,229,255,.28) 2px,transparent 2px);background-size:70px 70px;animation:floor 1.6s linear infinite;
+  mask-image:linear-gradient(0deg,#000 10%,transparent 90%);-webkit-mask-image:linear-gradient(0deg,#000 10%,transparent 90%)}
+body.hot #floor{animation-duration:.35s;filter:hue-rotate(-40deg) brightness(1.8)}
+@keyframes floor{to{background-position:0 70px}}
+#sun{position:fixed;left:50%;bottom:30vh;width:340px;height:340px;margin-left:-170px;border-radius:50%;z-index:0;pointer-events:none;opacity:.22;
+  background:linear-gradient(180deg,#ffd23f,#ff2e88 60%,#8b5cff);mask-image:repeating-linear-gradient(180deg,#000 0 14px,transparent 14px 20px);-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 14px,transparent 14px 20px);filter:blur(1px)}
+#vignette{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:0;box-shadow:inset 0 0 220px 60px rgba(255,20,50,.75);transition:opacity .4s}
+#vignette.on{opacity:1;animation:alarm 1s ease-in-out infinite}
+@keyframes alarm{50%{box-shadow:inset 0 0 120px 20px rgba(255,20,50,.35)}}
+.sweep{position:fixed;top:0;bottom:0;width:180px;left:-200px;z-index:55;pointer-events:none;mix-blend-mode:screen;animation:sweep .75s cubic-bezier(.6,0,.4,1) forwards}
+@keyframes sweep{to{left:calc(100% + 200px)}}
+.shock{position:fixed;z-index:56;pointer-events:none;border-radius:50%;border:4px solid;width:40px;height:40px;margin:-20px 0 0 -20px;animation:shock 1s ease-out forwards}
+@keyframes shock{from{transform:scale(.2);opacity:1}to{transform:scale(60);opacity:0;border-width:1px}}
+body.glitch .app{animation:rgb .55s steps(2) both}
+@keyframes rgb{0%{filter:drop-shadow(6px 0 0 rgba(255,0,80,.8)) drop-shadow(-6px 0 0 rgba(0,229,255,.8));transform:translateX(-4px) skewX(2deg)}
+  40%{filter:drop-shadow(-10px 0 0 rgba(255,0,80,.8)) drop-shadow(10px 0 0 rgba(0,229,255,.8));transform:translateX(6px) skewX(-3deg)}
+  70%{filter:hue-rotate(90deg) saturate(3);transform:translateY(-3px)}100%{filter:none;transform:none}}
+.flashcolor{position:fixed;inset:0;z-index:57;pointer-events:none;animation:fc .5s ease-out forwards}
+@keyframes fc{from{opacity:.55}to{opacity:0}}
+.hex{display:block;padding-right:140px;font:11px var(--mono);color:rgba(0,229,255,.55);white-space:nowrap;overflow:hidden;margin-top:4px;letter-spacing:.1em}
+.kpi .n{animation:neon 3s infinite}
+@keyframes neon{0%,100%{text-shadow:0 0 8px rgba(0,229,255,.5)}48%{text-shadow:0 0 18px rgba(139,92,255,.9)}50%{text-shadow:none;opacity:.7}52%{text-shadow:0 0 18px rgba(255,46,136,.9);opacity:1}}
+
+#boot{position:fixed;inset:0;z-index:100;background:#020308;display:flex;flex-direction:column;justify-content:center;padding:6vw;font:clamp(13px,1.4vw,18px)/1.7 var(--mono);color:var(--p3);cursor:pointer}
+#boot .l{opacity:0;animation:bootIn .15s forwards;white-space:pre}
+#boot .l.c{color:var(--cyan)} #boot .l.m{color:var(--pink)} #boot .l.big{font-size:clamp(28px,5vw,64px);font-weight:900;color:#fff;text-shadow:0 0 30px var(--pink),4px 0 var(--cyan),-4px 0 var(--pink);margin-top:20px}
+@keyframes bootIn{to{opacity:1}}
+#boot.out{animation:bootOut .7s cubic-bezier(.7,0,.3,1) forwards}
+@keyframes bootOut{0%{filter:brightness(1)}30%{filter:brightness(4);transform:scaleY(.02)}100%{transform:scale(0,.002);opacity:0}}
+#aura{position:fixed;inset:0;z-index:44;pointer-events:none;padding:5px;opacity:0;transition:opacity .6s;
+  background:conic-gradient(from var(--a),#8b5cff,#00e5ff,#ff2e88,#ffd23f,#8b5cff);animation:spin 3s linear infinite;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);filter:blur(3px) drop-shadow(0 0 20px #8b5cff)}
+body.claude-busy #aura{opacity:1}
+#beams{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+#beams path{fill:none;stroke-width:2.5;stroke:url(#beamGrad);stroke-dasharray:10 14;animation:beam .5s linear infinite;filter:drop-shadow(0 0 6px #8b5cff)}
+@keyframes beam{to{stroke-dashoffset:-24}}
+.clock{position:absolute;right:16px;bottom:12px;font:800 22px var(--mono);color:#c3b2ff;text-shadow:0 0 14px var(--violet);display:none}
+.card[data-state=thinking] .clock{display:block}
+.card{transition:transform .15s ease-out}
+#finale{position:fixed;inset:0;z-index:58;pointer-events:none;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center}
+#finale.on{display:flex;animation:finIn 5s ease-out forwards}
+#finale .t{font:900 clamp(40px,9vw,130px) var(--mono);letter-spacing:.05em;background:linear-gradient(90deg,#2ee6a6,#00e5ff,#8b5cff,#ff2e88,#ffd23f,#2ee6a6);background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hue 1.5s linear infinite;filter:drop-shadow(0 0 30px rgba(0,229,255,.6))}
+#finale .s{font:700 clamp(14px,2vw,24px) var(--mono);color:#fff;margin-top:10px}
+@keyframes finIn{0%{opacity:0;transform:scale(3) rotate(-8deg)}12%{opacity:1;transform:scale(.95) rotate(1deg)}18%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.1)}}
 </style>
 </head>
 <body>
-<canvas id="bg"></canvas>
+<div id="sun"></div><div id="floor"></div><canvas id="bg"></canvas><div id="vignette"></div><div id="aura"></div><svg id="beams"><defs><linearGradient id="beamGrad" x1="0" x2="1"><stop offset="0" stop-color="#ff2e88"/><stop offset=".5" stop-color="#8b5cff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs></svg><div id="finale"><div class="t">ALL CLEAR</div><div class="s" id="finaleS"></div></div><div id="boot"></div>
 <canvas id="fx"></canvas>
 <div id="alert"><div class="bgflash"></div><div class="stripe"></div><div class="txt"><div class="big" id="alertBig"></div><div class="small" id="alertSmall"></div></div></div>
 
@@ -309,6 +355,7 @@ function updAvg(){ if(!S.times.length)return; const a=S.times.reduce((x,y)=>x+y,
 function setNode(){
   $('n-inbox').classList.toggle('active',S.inbox>0); $('n-corr').classList.toggle('active',S.corr>0);
   $('n-claude').classList.toggle('active',S.claude>0); $('n-out').classList.toggle('active',S.out>0);
+  document.body.classList.toggle('claude-busy',S.claude>0);
   $('c-inbox').textContent=S.inbox; $('c-corr').textContent=S.corr; $('c-claude').textContent=S.claude; $('c-out').textContent=S.out;
 }
 function shoot(wire, color, count=6){
@@ -384,6 +431,39 @@ function typeText(node, text, live, speed=12){
 }
 const THOUGHTS=['reading incident timeline','cross-checking deploy diffs','scanning runbook playbooks','weighing blast radius','checking tenant scope','matching stack traces','drafting remediation plan','estimating severity'];
 
+function glitchPage(){document.body.classList.remove('glitch');void document.body.offsetWidth;document.body.classList.add('glitch');}
+function hot(ms){document.body.classList.add('hot');clearTimeout(hot.t);hot.t=setTimeout(()=>document.body.classList.remove('hot'),ms);}
+function laser(color){const d=el('div','sweep');d.style.background=`linear-gradient(90deg,transparent,${color},#fff,${color},transparent)`;document.body.append(d);setTimeout(()=>d.remove(),800);}
+function shock(x,y,color){const d=el('div','shock');d.style.left=x+'px';d.style.top=y+'px';d.style.borderColor=color;document.body.append(d);setTimeout(()=>d.remove(),1000);}
+function flash(color){const d=el('div','flashcolor');d.style.background=color;document.body.append(d);setTimeout(()=>d.remove(),500);}
+let p0Open=0;
+function alarm(on){p0Open=Math.max(0,p0Open+(on?1:-1));$('vignette').classList.toggle('on',on||p0Open>0);if(on)setTimeout(()=>alarm(false),7000);}
+addEventListener('mousemove',e=>{if(Math.random()<.5)burst(e.clientX,e.clientY,['#00e5ff','#ff2e88','#8b5cff'],2,1.5);});
+const HEX='0123456789abcdef';
+const beams=new Map();
+function beamLoop(){
+  const node=$('n-claude').getBoundingClientRect(); const nx=node.left+node.width/2, ny=node.top+node.height/2; const svg=$('beams'); const alive=new Set();
+  for(const [id,card] of Object.entries(S.cards)){ if(card.c.dataset.state!=='thinking')continue; alive.add(id);
+    const r=card.c.getBoundingClientRect(); if(r.bottom<0||r.top>innerHeight)continue;
+    const sx=r.right, sy=r.top+r.height/2; let p=beams.get(id); if(!p){p=document.createElementNS('http://www.w3.org/2000/svg','path');svg.append(p);beams.set(id,p);}
+    const mx=(sx+nx)/2; p.setAttribute('d',`M${sx} ${sy} C${mx} ${sy-80},${mx} ${ny+80},${nx} ${ny}`);}
+  for(const [id,p] of beams){if(!alive.has(id)){p.remove();beams.delete(id);}}
+  requestAnimationFrame(beamLoop);
+}
+function maybeFinale(live){
+  if(!live||!S.feedDone||S.finaled||S.inbox||S.corr||S.claude||S.done<3)return; S.finaled=true;
+  $('finaleS').textContent=`${S.done} incidents triaged · ${S.crit} critical · ${S.rb} rollbacks advised · avg ${(S.times.reduce((a,b)=>a+b,0)/S.times.length).toFixed(1)}s`;
+  const f=$('finale'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); glitchPage(); laser('#2ee6a6');
+  beep([523,659,784,1047,784,1047],.13,'triangle',.06);
+  let n=0; const iv=setInterval(()=>{burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,[['#2ee6a6','#00e5ff','#fff'],['#ff2e88','#ffd23f','#fff'],['#8b5cff','#00e5ff','#ff2e88']][n%3],140,12); shock(Math.random()*innerWidth,Math.random()*innerHeight,'#2ee6a6'); if(++n>14)clearInterval(iv);},260);
+}
+function boot(){
+  const b=$('boot'); if(location.search.includes('noboot')){b.remove();return;} const L=[['','$ ops-agent --always-on'],['c','[ok] loading synthetic enterprise: issues, deploys, runbooks, contracts'],['c','[ok] correlation engine: deploy window 48h, keyword graph online'],['c','[ok] anthropic client: project .env key (shell vars ignored)'],['m','[..] establishing link with Claude'],['','[ok] link established · model armed'],['','[ok] compliance policy: 7 rules loaded'],['m','[!!] watching production'],['big','ALWAYS-ON OPS AGENT']];
+  let done=false; const end=()=>{if(done)return;done=true;b.classList.add('out');beep([220,440,880,1760],.07,'sawtooth',.04);setTimeout(()=>b.remove(),750);};
+  b.onclick=end; addEventListener('keydown',end,{once:true});
+  L.forEach(([c,t],i)=>{const d=el('div','l '+c,t); d.style.animationDelay=(i*260)+'ms'; b.append(d);});
+  setTimeout(end, L.length*260+900);
+}
 /* ---------- incident cards ---------- */
 function makeCard(ev, live){
   const is=ev.issue; const c=el('div','card'+(live?' fresh':'')); c.dataset.state='arrived';
@@ -394,12 +474,16 @@ function makeCard(ev, live){
   const h=el('h3',null,is.title);
   const body=el('div','cbody',(is.reporter?is.reporter+' — ':'')+(is.body||''));
   const corr=el('div','corr');
-  const th=el('div','thinking'); const tl=el('div'); tl.append('◆ Claude is analyzing', el('span','dots')); const thought=el('div','thought'); th.append(tl,thought);
+  const th=el('div','thinking'); const tl=el('div'); tl.append('◆ Claude is analyzing', el('span','dots')); const thought=el('div','thought'); const hex=el('span','hex'); th.append(tl,thought,hex);
   const ver=el('div','verdict');
-  inner.append(head,h,body,corr,th,ver); c.append(inner);
+  const clock=el('div','clock','');
+  inner.append(head,h,body,corr,th,ver); c.append(inner,clock);
+  c.addEventListener('animationend',e=>{if(e.animationName==='cardIn')c.style.animation='none';});
+  c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(900px) rotateY(${x*8}deg) rotateX(${-y*8}deg) translateZ(10px)`;});
+  c.addEventListener('mouseleave',()=>{c.style.transform='';});
   const empty=$('empty'); if(empty)empty.remove();
   $('stream').prepend(c);
-  S.cards[is.id]={c,st,corr,thought,ver,timer:null,arrived:ev.t};
+  S.cards[is.id]={c,st,corr,thought,hex,ver,clock,timer:null,arrived:ev.t};
   if(!live) c.classList.add('replay');
 }
 function setState(card, state, label){card.c.dataset.state=state; card.st.className='state '+state; card.st.textContent=label;}
@@ -413,6 +497,7 @@ function onArrived(ev, live){
   if(live){
     alertOverlay('⚠ INCOMING ' + ev.issue.id, ev.issue.title);
     shake(); surge([255,46,136]); shoot('w0','#ff2e88',8); beep([880,660,880,660],.11);
+    laser('#ff2e88'); glitchPage(); hot(1500); shock(innerWidth/2,innerHeight/2,'#ff2e88'); setTimeout(()=>shock(innerWidth/2,innerHeight/2,'#00e5ff'),180);
     const r=S.cards[ev.issue.id].c.getBoundingClientRect(); burst(r.left+r.width/2, r.top+20, ['#ff2e88','#00e5ff','#ffffff'], 60, 7);
   }
 }
@@ -436,11 +521,13 @@ function onTriageStart(ev, live){
   let i=Math.floor(Math.random()*THOUGHTS.length);
   const cycle=()=>{card.thought.textContent='› '+THOUGHTS[i++%THOUGHTS.length]+'…';};
   cycle(); card.timer=setInterval(cycle, 900);
+  const t0=performance.now()-(live?0:(Date.now()-ev.t*1000)); card.clockTimer=setInterval(()=>{card.clock.textContent='T+ '+((performance.now()-t0)/1000).toFixed(2)+'s';},47);
+  card.hexTimer=setInterval(()=>{let h='';for(let k=0;k<90;k++)h+=HEX[Math.random()*16|0]+(k%4===3?' ':'');card.hex.textContent=h;},70);
   log(ev.t,'cl',`◆ ${ev.issue_id} sent to Claude`, live);
 }
 function onTriageDone(ev, live){
   const card=S.cards[ev.issue_id]; if(!card)return;
-  clearInterval(card.timer);
+  clearInterval(card.timer); clearInterval(card.hexTimer); clearInterval(card.clockTimer); card.hex.textContent='';
   S.claude=Math.max(0,S.claude-1); S.out++; setNode();
   const r=ev.result||{}; const failed=r.status==='failed';
   const sev=failed?'ERR':(r.severity||'P3');
@@ -476,11 +563,12 @@ function onTriageDone(ev, live){
   if(live){
     shoot('w3', color, 8);
     const rect=card.c.getBoundingClientRect(); const x=rect.right-60, y=rect.top+30;
-    if(sev==='P0'){burst(x,y,['#ff2e4d','#ff8a1f','#ffffff','#ff2e88'],220,14); shake(); surge([255,46,77]); alertOverlay('🔥 P0 — '+ev.issue_id, ds.length?`Suspect: ${ds[0].service} ${ds[0].version}${r.rollback_recommended?' · ROLLBACK ADVISED':''}`:'Critical incident'); beep([220,180,220,180,220],.18,'sawtooth',.05);}
-    else if(sev==='P1'){burst(x,y,['#ff8a1f','#ffd23f','#fff'],120,10); surge([255,138,31]); beep([523,659,784],.1,'triangle');}
+    if(sev==='P0'){burst(x,y,['#ff2e4d','#ff8a1f','#ffffff','#ff2e88'],220,14); flash('#ff2e4d'); glitchPage(); alarm(true); hot(4000); shock(x,y,'#ff2e4d'); setTimeout(()=>{shock(x,y,'#ffffff');burst(innerWidth/2,innerHeight*.4,['#ff2e4d','#ffd23f','#fff'],260,18);},250); laser('#ff2e4d'); shake(); surge([255,46,77]); alertOverlay('🔥 P0 — '+ev.issue_id, ds.length?`Suspect: ${ds[0].service} ${ds[0].version}${r.rollback_recommended?' · ROLLBACK ADVISED':''}`:'Critical incident'); beep([220,180,220,180,220],.18,'sawtooth',.05);}
+    else if(sev==='P1'){burst(x,y,['#ff8a1f','#ffd23f','#fff'],120,10); flash('#ff8a1f'); laser('#ff8a1f'); shock(x,y,'#ff8a1f'); surge([255,138,31]); beep([523,659,784],.1,'triangle');}
     else {burst(x,y,[color,'#00e5ff','#fff'],70,7); beep([659,988],.1,'sine');}
   }
   setTimeout(()=>{S.out=Math.max(0,S.out-1); setNode();}, live?1500:0);
+  setTimeout(()=>maybeFinale(live), 2500);
 }
 
 /* ---------- compliance ---------- */
@@ -524,7 +612,7 @@ function handle(ev){
   switch(ev.type){
     case 'session_start': resetState(); sessionStart=ev.t; $('model').textContent=ev.model; buildBoard(ev.contracts||[]); log(ev.t,'ok',`● agent online — ${ev.deploys} deploys, ${ev.runbooks.length} runbooks loaded`, live); break;
     case 'feed_start': $('btnFeed').disabled=true; log(ev.t,'arr',`▶ incident feed opened (${ev.count} tickets incoming at random times)`, live); break;
-    case 'feed_done': $('btnFeed').disabled=false; log(ev.t,'ok','■ feed drained — still watching', live); break;
+    case 'feed_done': S.feedDone=true; setTimeout(()=>maybeFinale(live),2500); $('btnFeed').disabled=false; log(ev.t,'ok','■ feed drained — still watching', live); break;
     case 'ticket_arrived': onArrived(ev, live); break;
     case 'correlation': onCorrelation(ev, live); break;
     case 'triage_start': onTriageStart(ev, live); break;
@@ -566,7 +654,7 @@ setInterval(()=>{const s=Math.max(0,Math.floor(Date.now()/1000-sessionStart)); $
 
 function onResize(){sizeCanvas(bg);sizeCanvas(fx);initNodes();}
 addEventListener('resize',onResize);
-resetState(); onResize(); bgLoop(); fxLoop(); connect();
+resetState(); onResize(); bgLoop(); fxLoop(); beamLoop(); boot(); connect();
 })();
 </script>
 </body>
