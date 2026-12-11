@@ -42,6 +42,14 @@ echo "ANTHROPIC_API_KEY=..." > .env          # project-local key, gitignored
 
 Structured output uses tool use with `tool_choice: auto` (the model rejects forced tool choice); string-encoded JSON fields are decoded before use.
 
+### Live demo UI
+
+```bash
+./demo.sh                 # http://127.0.0.1:8765 — options: --min-gap 4 --max-gap 12 --pace 0.8 --port 8765
+```
+
+The agent runs continuously. Tickets arrive at random times from the incident feed, from any new JSON dropped into `issues/`, or from the "+ New incident" form. Each one is correlated and triaged by Claude live, streamed to the browser over SSE. "Compliance scan" runs Card C on the contracts. The server binds to localhost only.
+
 - `ops_agent/data.py` — loaders for issues, deploys, runbooks, contracts, policy
 - `ops_agent/correlate.py` — deterministic pre-filter: candidate deploys (time window + keyword score) and runbook ranking
 - `ops_agent/client.py` — Anthropic client; the key is read from the project `.env` with `override=True`, so it always wins over a shell-exported `ANTHROPIC_API_KEY`

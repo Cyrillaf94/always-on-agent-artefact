@@ -4,19 +4,18 @@
   "severity": "P3",
   "suspected_deploys": [],
   "runbook": null,
-  "root_cause": "Not an incident. This is a feature request to add a max_concurrency setting (default 1) to WorkerPool, with dispatcher support and a back-pressure signal, so the new ingestion pipeline can run up to 8 concurrent batches. The current serialisation of batch jobs is existing behaviour, not a regression. The candidate deploy (auth-service v6.0.0, Redis session storage) is unrelated to the worker pool. The payment-service-degraded and auth-502-windows runbooks also don't apply. The other open issues (PROD-4487, PROD-4498, PROD-4519, PROD-4521) have different symptoms and no shared root cause with this request.",
+  "root_cause": "Not an incident. This is a feature request to add a max_concurrency setting (default 1) to WorkerPool, with dispatcher support and a back-pressure signal, so the new ingestion pipeline can run up to 8 concurrent batches. The current serialisation of batch jobs is existing design, not a regression. The candidate deploy (auth-service v6.0.0, Redis session storage) touches unrelated code, and the payment-service runbook (matched on keywords) doesn't apply. No deploy is implicated.",
   "recommended_fix": [
-    "Treat as a normal backlog item and route it to the worker-pool/platform team for design review.",
-    "Add a max_concurrency option to WorkerPool, default 1, so existing behaviour is unchanged.",
-    "Update the dispatcher to honour max_concurrency, and bound it to the 8 concurrent batches the ingestion pipeline needs.",
-    "Design a simple back-pressure signal, e.g. a queue-depth or saturation metric, or a blocking or rejecting submit when all slots are busy.",
-    "Add tests for concurrency limits and back-pressure, and roll out behind a default of 1 before enabling 8 for the ingestion pipeline."
+    "Route to the worker-pool/platform team backlog for design review.",
+    "Add WorkerPool max_concurrency (default 1, so existing behaviour is preserved) and make the dispatcher honour it.",
+    "Define a back-pressure signal, e.g. a queue depth threshold or a blocking/rejecting submit, and document it.",
+    "Add concurrency tests and load-test at 8 concurrent batches, checking for shared-state and DB connection pool limits, before the ingestion pipeline depends on it.",
+    "Label the issue as a feature request and assign an owner."
   ],
   "rollback_recommended": false,
   "notify": [
-    "priya.shah@bts-synthetic.example",
-    "worker-pool-owners"
+    "priya.shah@bts-synthetic.example"
   ],
-  "summary": "Feature request, not an incident: add a configurable max_concurrency (default 1) to WorkerPool, with dispatcher support and back-pressure, for the new ingestion pipeline. No deploy is implicated, no runbook applies, and it shares no root cause with the other open issues. Triaged as P3 backlog work.",
+  "summary": "Feature request, not an incident: add configurable parallelism (max_concurrency, default 1) and back-pressure to WorkerPool for the new ingestion pipeline. No deploy correlation and no runbook applies. It shares no root cause with PROD-4487, PROD-4498, PROD-4519 or PROD-4521. Triaged as P3 backlog work.",
   "status": "ok"
 }

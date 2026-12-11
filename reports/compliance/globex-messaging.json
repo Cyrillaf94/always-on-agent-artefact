@@ -5,44 +5,44 @@
     {
       "rule": "data_residency",
       "status": "compliant",
-      "evidence": "All customer data will be processed exclusively within the European Economic Area (EEA).",
-      "explanation": "Processing is limited to the EEA, and transfers outside it require the customer's prior written consent."
+      "evidence": "processed exclusively within the European Economic Area (EEA)",
+      "explanation": "Processing is limited to the EEA, and transfers outside it need the customer's prior written consent."
     },
     {
       "rule": "audit_rights",
       "status": "compliant",
-      "evidence": "The customer may request an audit of Globex's security controls on 30 days' written notice",
-      "explanation": "An audit right exists on 30 days' notice. That meets the policy, which allows at most 90 days. The limit of two audits per year does not conflict with the policy."
+      "evidence": "audit of Globex's security controls on 30 days' written notice",
+      "explanation": "The audit right is on 30 days' notice, which meets the policy. It is limited to twice per calendar year, which the policy does not prohibit."
     },
     {
       "rule": "termination",
       "status": "compliant",
-      "evidence": "The customer may terminate for convenience on 60 days' written notice.",
-      "explanation": "The 60-day notice for termination for convenience is within the 90-day maximum."
+      "evidence": "customer may terminate for convenience on 60 days' written notice",
+      "explanation": "60 days' notice is within the 90-day maximum."
     },
     {
       "rule": "liability_cap",
       "status": "compliant",
       "evidence": "capped at the fees paid in the 12 months preceding the claim. The cap does not apply to liability for data breach",
-      "explanation": "The cap equals 12 months of fees, which meets the minimum. Data breach is carved out of the cap, so that liability is uncapped. This favours the customer and does not exclude breach scenarios from coverage."
+      "explanation": "The cap equals 12 months of fees, which meets the minimum. Data breach is carved out of the cap, so that liability is uncapped. That favours the customer and does not exclude breach scenarios from coverage. Legal may want to confirm this reading."
     },
     {
       "rule": "subprocessors",
       "status": "compliant",
       "evidence": "at least 30 days' written notice before engaging any new subprocessor",
-      "explanation": "The written notice period meets the 30-day minimum. The customer also has an objection right."
+      "explanation": "The 30-day written notice meets the policy. The customer also has an objection right."
     },
     {
       "rule": "breach_notification",
       "status": "compliant",
       "evidence": "notify the customer within 24 hours of detecting a confirmed security incident",
-      "explanation": "The 24-hour window is inside the 72-hour limit. It runs from detection of a confirmed incident affecting customer data."
+      "explanation": "A 24-hour window is well within 72 hours. The trigger is a 'confirmed' incident, which is slightly narrower than any detected breach, but it is acceptable."
     },
     {
       "rule": "governing_law",
       "status": "compliant",
-      "evidence": "governed by the laws of England and Wales.",
-      "explanation": "England and Wales is an approved jurisdiction with mature data protection law."
+      "evidence": "governed by the laws of England and Wales",
+      "explanation": "England and Wales is a jurisdiction with mature data protection law and is expressly named as acceptable."
     }
   ],
   "overall": "compliant",

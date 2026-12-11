@@ -4,7 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from concurrent.futures import ThreadPoolExecutor
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -41,17 +42,30 @@ def cmd_triage(args) -> int:
             r["root_cause"] = f"(triage failed: {type(e).__name__}: {e})"
             return {**r, "status": "failed"}
 
-    with ThreadPoolExecutor(max_workers=5) as ex:
-        results = list(ex.map(work, issues))
+    for issue in issues:
+        cands = candidate_deploys(issue, deploys)
+        rbs = match_runbooks(issue, runbooks)
+        c = ", ".join(f"{d['service']} {d['version']}" for d in cands[:2]) or "none"
+        print(f"  {issue['id']}  {issue['title'][:60]}", flush=True)
+        print(f"      correlation -> deploys: {c} | runbook: {rbs[0][0] if rbs else 'none'}", flush=True)
+    print(f"\nAsking Claude to triage {len(issues)} issues in parallel...\n", flush=True)
 
     out = REPORTS / "triage"
     out.mkdir(parents=True, exist_ok=True)
-    for r in results:
-        (out / f"{r['issue_id']}.json").write_text(json.dumps(r, indent=2))
-        ds = r.get("suspected_deploys") or []
-        top = max(ds, key=lambda d: d.get("confidence", 0)) if ds else None
-        top_s = f"{top['service']} {top['version']} ({top.get('confidence', 0):.2f})" if top else "-"
-        print(f"{r['issue_id']}  {r.get('severity')}  {top_s}")
+    t0 = time.time()
+    results = []
+    with ThreadPoolExecutor(max_workers=5) as ex:
+        for fut in as_completed([ex.submit(work, i) for i in issues]):
+            r = fut.result()
+            results.append(r)
+            (out / f"{r['issue_id']}.json").write_text(json.dumps(r, indent=2))
+            ds = [d for d in (r.get("suspected_deploys") or []) if isinstance(d, dict)]
+            top = max(ds, key=lambda d: d.get("confidence", 0)) if ds else None
+            top_s = f"{top['service']} {top['version']} ({top.get('confidence', 0):.2f})" if top else "-"
+            mark = "FAILED" if r.get("status") == "failed" else "done"
+            print(f"  [{time.time() - t0:5.1f}s] {mark}  {r['issue_id']}  {r.get('severity')}  suspect: {top_s}", flush=True)
+            print(f"           {str(r.get('summary') or r.get('root_cause'))[:150]}", flush=True)
+    results.sort(key=lambda r: r["issue_id"])
     summary = REPORTS / "triage_summary.md"
     summary.write_text(render_triage_markdown(results))
     print(f"Wrote {summary}")
@@ -75,11 +89,17 @@ def cmd_compliance(args) -> int:
 
     policy = load_policy(ROOT)
     client = make_client()
+    print(f"Asking Claude to check {len(contracts)} contracts against the policy...\n", flush=True)
+    t0 = time.time()
+    results = []
     with ThreadPoolExecutor(max_workers=5) as ex:
-        results = list(ex.map(
-            lambda kv: check_contract(client, kv[0], kv[1], policy, model=args.model or MODEL),
-            contracts.items(),
-        ))
+        futs = [ex.submit(check_contract, client, n, txt, policy, model=args.model or MODEL) for n, txt in contracts.items()]
+        for fut in as_completed(futs):
+            r = fut.result()
+            results.append(r)
+            v = [f["rule"] for f in r["findings"] if f["status"] == "violation"]
+            print(f"  [{time.time() - t0:5.1f}s] {r['contract']:<24} risk {r.get('risk_score')}/10  violations: {', '.join(v) or 'none'}", flush=True)
+    results.sort(key=lambda r: r["contract"])
     path = write_compliance_reports(results, REPORTS)
     print(f"Wrote {path}")
     return 0
