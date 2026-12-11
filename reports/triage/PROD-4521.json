@@ -1,0 +1,32 @@
+{
+  "issue_id": "PROD-4521",
+  "category": "incident",
+  "severity": "P1",
+  "suspected_deploys": [
+    {
+      "service": "payment-service",
+      "version": "v4.8.2",
+      "confidence": 0.92,
+      "rationale": "Deployed 14:04:11Z. Latency and error regression began about 14 minutes before the 14:18:23Z alert, which matches the deploy time. The NPE is at PaymentService.java:142, a file this deploy changed along with PaymentController.java and CheckoutRequest.java. The deploy summary is 'Add guest checkout support'. The runbook describes the PaymentService.java:142 NPE as caused by a null customer.savedPaymentMethod in the guest checkout flow. A rollback target (v4.8.1) is available."
+    }
+  ],
+  "runbook": "payment-service-degraded.md",
+  "root_cause": "payment-service v4.8.2 (guest checkout support) causes an NPE at PaymentService.processCharge (PaymentService.java:142). Guest-flow customers have a null customer.savedPaymentMethod, and the code does not fall back to the request's paymentMethodToken. Failing requests drive up the error rate, and p99 on /checkout went from 800ms to 8.2s. Timing and stack trace match the runbook's 'known NPE bug' (step 4). Caveat: the data has no feature-flag or config deploy, so which tenants or users are routed into the guest flow is not confirmed. Stripe status and DB pool metrics were not provided, but neither is needed to explain the line-142 NPE. Related issue: PROD-4487 (Acme Corp, 2400 users, cannot complete checkout) was opened later, on 2026-05-20, and very likely shares this root cause. Its 2,400 count matches this alert's ~2,400 affected checkouts. Verify that Acme's failures are NPEs at line 142 before closing it as a duplicate. PROD-4498 (login 502s), PROD-4506 (feature request) and PROD-4519 (slow image uploads, CDN/signing runbook) are unrelated.",
+  "recommended_fix": [
+    "Roll back payment-service from v4.8.2 to v4.8.1 (last known good) now to restore checkout.",
+    "After rollback, confirm /checkout p99 returns to about 800ms and the NPE count at PaymentService.java:142 drops to zero in us-east-1 and eu-west-2.",
+    "Ship a hotfix: add a null check at PaymentService.java:142 that falls back to the request's paymentMethodToken when customer.savedPaymentMethod is null. Add a guest-checkout test case before redeploying.",
+    "Gate guest checkout behind a feature flag for the re-release, with a staged rollout.",
+    "Check whether Acme Corp (PROD-4487) hit the same NPE. If so, link or close it as a duplicate and tell the customer once the fix is verified.",
+    "Escalate to P0 if the error rate shows all customers affected, not just guest-flow or specific-tenant traffic."
+  ],
+  "rollback_recommended": true,
+  "notify": [
+    "#payments-oncall",
+    "payment-service owners",
+    "CSM for Acme Corp (PROD-4487)",
+    "incident commander"
+  ],
+  "summary": "Checkout in us-east-1 and eu-west-2 is degraded: p99 went from 800ms to 8.2s and the error rate is up 340%, with an NPE at PaymentService.java:142. Onset matches payment-service v4.8.2 (guest checkout), deployed 14:04Z, and the runbook's known NPE. Roll back to v4.8.1, then hotfix the null check. PROD-4487 (Acme Corp) likely shares the root cause. Severity is P1, pending confirmation of how many customers are affected, and escalates to P0 if all customers are affected.",
+  "status": "ok"
+}

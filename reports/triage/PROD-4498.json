@@ -1,0 +1,23 @@
+{
+  "issue_id": "PROD-4498",
+  "category": "incident",
+  "severity": "P2",
+  "suspected_deploys": [],
+  "runbook": "auth-502-windows.md",
+  "root_cause": "Likely connection pool exhaustion on the auth-service \u2192 users-db link, not yet confirmed. The evidence fits the auth-502-windows.md runbook: 25-35s 502 windows on POST /auth/login, no related deploys, no pod restarts, upstream timeouts in LB logs, and the reporter suspects pool exhaustion. bcrypt holds DB connections for a long time, so load spikes can drain the pool. No deploy is implicated: the candidate list is empty and the report says there were no deploys in the windows. Not verified: db_pool_idle has not been checked during a window.",
+  "recommended_fix": [
+    "Confirm the cause: on an auth-service pod, run `curl localhost:9090/metrics | grep db_pool` during or right after a 502 window. If db_pool_idle is 0, pool exhaustion is confirmed. Consider alerting on db_pool_idle==0 to catch the next window.",
+    "Short-term, once confirmed: raise DB_POOL_SIZE in auth-service/config/prod.yaml from 30 to 60 and redeploy. First check that users-db can handle the extra connections.",
+    "Long-term: move from bcrypt to argon2id, tracked in PROD-4221.",
+    "Don't scale up auth-service pods, because more pods drain the same DB pool faster.",
+    "Don't increase the load balancer timeout, because that only hides the symptom.",
+    "If db_pool_idle is not 0 during a window, the pool theory is wrong. Then look at users-db latency or locks, and at upstream health checks."
+  ],
+  "rollback_recommended": false,
+  "notify": [
+    "auth-service on-call",
+    "platform/database team"
+  ],
+  "summary": "Login 502s come in self-resolving windows of about 30s, 3 in 24h. No deploys correlate. The pattern matches the auth-502-windows.md runbook (pool exhaustion between auth-service and users-db). Confirm with the db_pool_idle metric, then raise DB_POOL_SIZE. Don't scale pods or raise the LB timeout. This is not linked to PROD-4487, PROD-4521, PROD-4519 or PROD-4506, which are checkout/payment, upload-latency and feature-request issues with no evidence of a shared cause.",
+  "status": "ok"
+}

@@ -1,0 +1,31 @@
+{
+  "issue_id": "PROD-4519",
+  "category": "incident",
+  "severity": "P2",
+  "suspected_deploys": [
+    {
+      "service": "signing-service",
+      "version": "v2.1.4",
+      "confidence": 0.4,
+      "rationale": "Config-only change to config/prod.yaml that reduces the pre-signed URL TTL. It is the only candidate, and the cdn-upload-latency runbook names the signed-URL TTL as a known cause of this symptom (30+ s uploads, no backend errors, normal CDN dashboard). A short TTL could make slow mobile uploads outlive their signature and retry or re-sign. Caveats: the deploy was at 2026-05-17T11:22Z, about 22h before the issue was opened, which is outside the runbook's 6-hour window. The report says the slowness began intermittently about 2 days ago, which may be before this deploy. The deploy may explain why it became consistent but not how it started. Also, expired signatures would normally produce 403s or errors, and the logs show none. Confidence is moderate, not high."
+    }
+  ],
+  "runbook": "cdn-upload-latency.md",
+  "root_cause": "Not confirmed. The leading hypothesis is that the signing-service v2.1.4 config change shortened the pre-signed URL TTL, so slower mobile uploads hit signature expiry or re-sign/retry and POST /uploads/images latency roughly triples. The timeline does not fit cleanly. The reporter says the slowness began intermittently about 2 days ago (around 2026-05-16), before the 2026-05-17T11:22Z deploy, and the deploy was about 22h before the ticket, outside the runbook's 6-hour window. The deploy may have turned an intermittent problem into a consistent one, or a separate pre-existing factor (CDN vendor config drift or ISP routing, both listed in the runbook) may be involved. The runbook's region-comparison check has not been done yet. Both platforms being affected and normal CDN traffic are consistent with a server-side or all-region cause.",
+  "recommended_fix": [
+    "Run the runbook's first check: compare POST upload latency by region in the CDN dashboard (Uploads \u2192 POST). If only one region is bad, file with the CDN vendor. If all regions are bad, it is our problem.",
+    "Plot p50/p95 latency of POST /uploads/images against the 2026-05-17T11:22Z deploy time, and look back to 2026-05-16 for the intermittent onset. If there is a step change at the deploy, v2.1.4 is confirmed. If latency was already elevated before it, look at CDN vendor changes or config drift.",
+    "Check signing-service logs and metrics for signature-expiry rejections, repeated signed-URL requests per upload, and client retries. These would show a TTL problem even though the logs show no errors.",
+    "If v2.1.4 is confirmed, raise URL_TTL_SECONDS in signing-service/config/prod.yaml (the runbook suggests 3600, but 300 was set deliberately in PR #4189 for a security review). Agree the value with security, or roll back to v2.1.3. Pick an intermediate TTL that fits the p99 mobile upload duration if security objects to 3600.",
+    "After any change, verify that mobile upload latency returns to baseline on iOS and Android, then update this ticket."
+  ],
+  "rollback_recommended": false,
+  "notify": [
+    "signing-service-oncall",
+    "mobile-platform-oncall",
+    "security-team (owner of the TTL reduction review)",
+    "customer-support (reporter)"
+  ],
+  "summary": "Mobile image uploads (iOS and Android) take 30-60s, and POST /uploads/images latency has tripled with no backend errors. The only candidate is signing-service v2.1.4, a config-only change that shortened the signed-URL TTL, which matches a cause listed in the cdn-upload-latency.md runbook. The timeline is imperfect: the deploy was about 22h before the ticket (the runbook window is 6h), and the intermittent onset appears to predate it. Rollback is not recommended yet. Confirm first with the regional latency breakdown and a latency-versus-deploy timeline, since rolling back or raising the TTL reverses a deliberate security change. I found no other open issue with the same root cause. PROD-4487 and PROD-4521 are checkout/payment problems, PROD-4498 is login 502s, and PROD-4506 is a feature request.",
+  "status": "ok"
+}
