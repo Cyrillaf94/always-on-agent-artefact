@@ -4,18 +4,55 @@
   "severity": "P3",
   "suspected_deploys": [],
   "runbook": null,
-  "root_cause": "Not an incident. This is a feature proposal to add a max_concurrency setting (default 1) to WorkerPool, with dispatcher support and a back-pressure signal, so the new ingestion pipeline can run up to 8 concurrent batches. The issue describes no failure, error or degradation. The auth-service v6.0.0 candidate deploy is only a time-proximity heuristic match. It touches session storage and has no connection to the worker pool. Neither runbook applies: one covers payment-service degradation and the other covers login 502 windows.",
+  "root_cause": "Not an incident. The ticket asks for a new capability: the worker pool currently serialises batch jobs, and the new ingestion pipeline needs up to 8 concurrent batches. No production fault is described.",
   "recommended_fix": [
-    "Route to the owning team's backlog for design review of WorkerPool max_concurrency (default 1 to preserve current behaviour).",
-    "Update the dispatcher to honour max_concurrency.",
-    "Define the back-pressure signal, e.g. queue depth or a rejected/blocked callback.",
-    "Add tests for concurrency up to 8 and for the default of 1.",
-    "Check downstream limits such as DB connection pools before enabling higher concurrency for the ingestion pipeline."
+    "Add a max_concurrency setting to WorkerPool, defaulting to 1 so current behaviour is unchanged.",
+    "Update the dispatcher to honour max_concurrency, capping in-flight batches at the configured value.",
+    "Add a simple back-pressure signal (for example, a queue-depth or saturation metric, or a blocking/rejecting submit when all slots are busy).",
+    "Add tests covering the default of 1, a value of 8, and back-pressure when slots are full.",
+    "Confirm with the ingestion pipeline owners that batch jobs are safe to run concurrently (shared resources, ordering, idempotency) before raising the value above 1 in production."
   ],
   "rollback_recommended": false,
   "notify": [
     "priya.shah@bts-synthetic.example"
   ],
-  "summary": "PROD-4506 is a feature request, not an incident. It asks for configurable concurrency (max_concurrency, default 1) in WorkerPool, plus dispatcher support and a back-pressure signal, for the ingestion pipeline. No deploy is implicated, because the auth-service v6.0.0 candidate is unrelated. No runbook applies. Other open issues (PROD-4519, PROD-4487, PROD-4521) have different root causes and are not linked. Triaged as P3 backlog.",
-  "status": "ok"
+  "summary": "PROD-4506 is a feature request, not an incident. It proposes WorkerPool.max_concurrency (default 1) and dispatcher changes to allow up to 8 concurrent batches, plus a back-pressure signal. No recent deploy, runbook, or open issue relates to the worker pool. The only deploy in the 72h window (auth-service v6.0.0, Redis session storage) is unrelated. Open issues PROD-4519, 4521, 4498, and 4487 have different symptoms and no shared cause with this ticket.",
+  "agent_steps": [
+    {
+      "tool": "list_recent_deploys",
+      "input": {
+        "before": "2026-05-15T16:01:00Z"
+      },
+      "summary": "1 deploys in window: auth-service v6.0.0",
+      "turn": 1
+    },
+    {
+      "tool": "search_runbooks",
+      "input": {
+        "query": "worker pool batch jobs concurrency dispatcher"
+      },
+      "summary": "best match: auth-502-windows.md",
+      "turn": 1
+    },
+    {
+      "tool": "list_open_issues",
+      "input": {},
+      "summary": "4 other open issues",
+      "turn": 1
+    }
+  ],
+  "agent_turns": 2,
+  "status": "ok",
+  "model": "claude-haiku-5-5",
+  "route": {
+    "tier": "haiku",
+    "model": "claude-haiku-5-5",
+    "reason": "This is a feature request to add a max_concurrency setting to WorkerPool, not an incident or outage.",
+    "signals": [
+      "Title and body describe a new capability (parallel batch job",
+      "No stack trace, error symptom, or customer-facing impact des",
+      "Unrelated candidate deploy (auth-service v6.0.0, score 0.34)"
+    ],
+    "router": "claude-haiku-5-5"
+  }
 }

@@ -4,20 +4,74 @@
   "severity": "P2",
   "suspected_deploys": [],
   "runbook": "auth-502-windows.md",
-  "root_cause": "Most likely connection pool exhaustion on the auth-service \u2192 users-db link. This is not yet confirmed. The evidence fits the runbook: 25-35s self-resolving 502 windows on POST /auth/login, upstream timeouts in LB logs, no pod restarts, and no deploys in the windows. The runbook says auth-service holds DB connections for the full duration of the intentionally slow bcrypt check, so load spikes can drain the pool (default DB_POOL_SIZE 30) faster than it refills. Confirmation requires db_pool_idle metrics during a window. No deploy or config change is implicated, since the candidate deploy list is empty and the reporter states there were no deploys.",
+  "root_cause": "Suspected (not yet confirmed) connection pool exhaustion on the auth-service \u2192 users-db link. The auth service keeps a DB connection open during the slow bcrypt hash check, so during load spikes the pool (DB_POOL_SIZE=30) runs out. Requests then wait, the load balancer times out and returns 502s, and the problem clears once the spike passes. Evidence: the symptoms match auth-502-windows.md exactly (502 bursts of 20-60s on POST /auth/login, upstream timeouts in LB logs, no deploys, no pod restarts). The runbook says this is the cause 95% of the time. No deploys were found in the 7 days before the ticket was opened, so no deploy is suspected.",
   "recommended_fix": [
-    "Confirm the cause: on an auth-service pod run `curl localhost:9090/metrics | grep db_pool` and check whether db_pool_idle is 0 during a 502 window. Check historical metrics for the 3 windows if they are available.",
-    "Short-term, if confirmed: raise DB_POOL_SIZE in auth-service/config/prod.yaml from 30 to 60 and redeploy. First confirm that users-db can handle the extra connections.",
-    "Long-term: migrate password hashing from bcrypt to argon2id, tracked in PROD-4221, to shorten connection hold time.",
-    "Do NOT scale up auth-service pods, because more pods drain the same DB pool faster.",
-    "Do NOT increase the load balancer timeout, because that only hides the symptom.",
-    "Add an alert on db_pool_idle == 0 so the next window is captured with evidence."
+    "Confirm: during or right after a 502 window, run `curl localhost:9090/metrics | grep db_pool` on auth-service pods. If db_pool_idle == 0, pool exhaustion is confirmed. Compare the times of the 3 synthetic 502 windows with login traffic spikes.",
+    "Short-term: raise DB_POOL_SIZE in auth-service/config/prod.yaml from 30 to 60 and redeploy. First check that users-db max_connections can handle (pods \u00d7 60).",
+    "Long-term: move password hashing from bcrypt to argon2id so connections are held for less time (tracked in PROD-4221). Also consider releasing the DB connection before the hash check.",
+    "Do NOT scale up auth-service pods: that drains more of the same DB. Do NOT raise the LB timeout: that only hides the symptom.",
+    "If db_pool_idle is not 0 during the windows, look at other causes: users-db latency/locks and LB health check settings."
   ],
   "rollback_recommended": false,
   "notify": [
     "auth-service on-call",
-    "platform/database team (users-db)"
+    "users-db / database on-call"
   ],
-  "summary": "Three self-resolving 25-35s 502 windows on POST /auth/login in 24h, with LB upstream timeouts, no pod restarts and no deploys. This matches the auth-502-windows.md runbook (connection pool exhaustion, auth-service \u2192 users-db). No deploy is blamed. Severity is P2 because the windows are intermittent, short and self-recovering, and the issue states no multi-region or revenue-wide scope. Escalate if the windows become longer or more frequent, or if they span regions. None of the other open issues share this root cause: PROD-4519 is upload latency, PROD-4487 and PROD-4521 are checkout/PaymentService, and PROD-4506 is a feature request.",
-  "status": "ok"
+  "summary": "Short, self-resolving 502 windows (25-35s, 3 in 24h) on POST /auth/login, caught by synthetic monitoring, with LB upstream timeouts and no pod restarts. No deploys in the previous 7 days. This matches runbook auth-502-windows.md, which points to auth-service \u2192 users-db connection pool exhaustion caused by connections held during bcrypt. Not related to the open upload-latency (PROD-4519) or checkout NPE (PROD-4521) tickets. Next: check the db_pool_idle metric to confirm, then raise DB_POOL_SIZE from 30 to 60. No rollback, since no deploy is involved. Severity P2: logins fail for everyone during each window, but the failures are short and fix themselves, and the ticket doesn't say how many regions or tenants are affected. Raise to P1 if windows become more frequent or longer.",
+  "agent_steps": [
+    {
+      "tool": "list_recent_deploys",
+      "input": {
+        "before": "2026-05-12T22:14:55Z",
+        "window_hours": 48
+      },
+      "summary": "0 deploys in window: none",
+      "turn": 1
+    },
+    {
+      "tool": "search_runbooks",
+      "input": {
+        "query": "auth login 502 upstream timeout connection pool exhaustion load balancer"
+      },
+      "summary": "best match: auth-502-windows.md",
+      "turn": 1
+    },
+    {
+      "tool": "list_open_issues",
+      "input": {},
+      "summary": "2 other open issues",
+      "turn": 1
+    },
+    {
+      "tool": "read_runbook",
+      "input": {
+        "name": "auth-502-windows.md"
+      },
+      "summary": "read auth-502-windows.md (18 lines)",
+      "turn": 2
+    },
+    {
+      "tool": "list_recent_deploys",
+      "input": {
+        "before": "2026-05-12T22:14:55Z",
+        "window_hours": 168
+      },
+      "summary": "0 deploys in window: none",
+      "turn": 2
+    }
+  ],
+  "agent_turns": 3,
+  "status": "ok",
+  "model": "claude-opus-5-5",
+  "route": {
+    "tier": "opus",
+    "model": "claude-opus-5-5",
+    "reason": "Intermittent 502s on the login endpoint are a customer-facing auth path, and the cause is unclear (possible connection pool exhaustion, upstream timeouts).",
+    "signals": [
+      "POST /auth/login is a login path, which is customer-facing a",
+      "Three 25-35s 502 windows in 24h, with load balancer logs sho",
+      "No deploys or pod restarts, so the root cause is undetermine"
+    ],
+    "router": "claude-haiku-5-5"
+  }
 }
