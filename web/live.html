@@ -241,6 +241,25 @@ body.claude-busy #aura{opacity:1}
 #finale .t{font:900 clamp(40px,9vw,130px) var(--mono);letter-spacing:.05em;background:linear-gradient(90deg,#2ee6a6,#00e5ff,#8b5cff,#ff2e88,#ffd23f,#2ee6a6);background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hue 1.5s linear infinite;filter:drop-shadow(0 0 30px rgba(0,229,255,.6))}
 #finale .s{font:700 clamp(14px,2vw,24px) var(--mono);color:#fff;margin-top:10px}
 @keyframes finIn{0%{opacity:0;transform:scale(3) rotate(-8deg)}12%{opacity:1;transform:scale(.95) rotate(1deg)}18%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.1)}}
+
+.route{display:none;margin-top:10px;align-items:center;gap:10px;flex-wrap:wrap}
+.card[data-routing] .route,.card[data-routed] .route{display:flex}
+.route .picking{font:12px var(--mono);color:var(--muted)}
+.route .picking b{color:var(--p3)}
+.mbadge{font:900 15px var(--mono);letter-spacing:.14em;padding:5px 12px;border-radius:8px;border:2px solid currentColor;text-shadow:0 0 12px currentColor;box-shadow:0 0 18px -4px currentColor;animation:mIn .6s cubic-bezier(.2,1.8,.4,1) both;background:rgba(5,6,13,.6)}
+@keyframes mIn{0%{opacity:0;transform:scale(3) rotate(10deg)}100%{opacity:1;transform:none}}
+.m-haiku{color:#2ee6a6} .m-sonnet{color:#00e5ff} .m-opus{color:#ffcf4a}
+.card.opus-run[data-state=thinking]::after{background:conic-gradient(from var(--a),transparent 0 40%,#ffcf4a 60%,#ff2e88 75%,#8b5cff 88%,transparent 100%)}
+.rreason{font-size:12px;color:var(--muted);flex:1;min-width:200px}
+.steps{margin-top:8px;display:flex;flex-direction:column;gap:3px;font:12px var(--mono)}
+.steps div{animation:logIn .35s both;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps .tool{color:var(--cyan)} .steps .tool b{color:#fff} .steps .th{color:#c3b2ff;font-style:italic;white-space:normal}
+.vsteps{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}
+.vsteps span{font:11px var(--mono);padding:2px 7px;border-radius:5px;background:rgba(0,229,255,.08);color:var(--cyan);border:1px solid rgba(0,229,255,.25)}
+#mix{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+#mix .pill{flex:1;min-width:90px;border:1px solid var(--border);border-radius:10px;padding:6px 10px;font:11px var(--mono);letter-spacing:.12em;display:flex;justify-content:space-between;align-items:center}
+#mix .pill b{font:800 20px var(--mono)}
+#mix .pill.bump{animation:bump .6s}
 </style>
 </head>
 <body>
@@ -287,6 +306,7 @@ body.claude-busy #aura{opacity:1}
         <g class="node" id="n-out" transform="translate(372 65)"><circle class="core" r="20"/><text class="cnt" y="6" id="c-out">0</text><text y="40">VERDICT</text></g>
         <g id="particles"></g>
       </svg>
+      <div id="mix"><div class="pill m-haiku" id="mx-haiku">⚡ HAIKU <b>0</b></div><div class="pill m-sonnet" id="mx-sonnet">◆ SONNET <b>0</b></div><div class="pill m-opus" id="mx-opus">♛ OPUS <b>0</b></div></div>
       <div id="log"></div>
     </div>
   </div>
@@ -329,7 +349,8 @@ let connectedAt = Date.now();
 let sessionStart = Date.now()/1000;
 let sound = false;
 function resetState(){
-  S = {cards:{}, recv:0, done:0, crit:0, rb:0, times:[], inbox:0, corr:0, claude:0, out:0, contracts:[]};
+  ['haiku','sonnet','opus'].forEach(t=>{const p=$('mx-'+t); if(p)p.querySelector('b').textContent='0';});
+  S = {mix:{haiku:0,sonnet:0,opus:0}, cards:{}, recv:0, done:0, crit:0, rb:0, times:[], inbox:0, corr:0, claude:0, out:0, contracts:[]};
   $('stream').replaceChildren(el('div','empty'));
   const e=$('stream').firstChild; e.id='empty';
   e.append('Waiting for incidents'); const b=el('span','blink','_'); e.append(b, el('br'), el('br'), 'Press ▶ Start incident feed, drop a JSON into issues/, or create one live.');
@@ -453,12 +474,13 @@ function beamLoop(){
 function maybeFinale(live){
   if(!live||!S.feedDone||S.finaled||S.inbox||S.corr||S.claude||S.done<3)return; S.finaled=true;
   $('finaleS').textContent=`${S.done} incidents triaged · ${S.crit} critical · ${S.rb} rollbacks advised · avg ${(S.times.reduce((a,b)=>a+b,0)/S.times.length).toFixed(1)}s`;
+  speak('All clear. Every incident has been triaged.');
   const f=$('finale'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); glitchPage(); laser('#2ee6a6');
   beep([523,659,784,1047,784,1047],.13,'triangle',.06);
   let n=0; const iv=setInterval(()=>{burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,[['#2ee6a6','#00e5ff','#fff'],['#ff2e88','#ffd23f','#fff'],['#8b5cff','#00e5ff','#ff2e88']][n%3],140,12); shock(Math.random()*innerWidth,Math.random()*innerHeight,'#2ee6a6'); if(++n>14)clearInterval(iv);},260);
 }
 function boot(){
-  const b=$('boot'); if(location.search.includes('noboot')){b.remove();return;} const L=[['','$ ops-agent --always-on'],['c','[ok] loading synthetic enterprise: issues, deploys, runbooks, contracts'],['c','[ok] correlation engine: deploy window 48h, keyword graph online'],['c','[ok] anthropic client: project .env key (shell vars ignored)'],['m','[..] establishing link with Claude'],['','[ok] link established · model armed'],['','[ok] compliance policy: 7 rules loaded'],['m','[!!] watching production'],['big','ALWAYS-ON OPS AGENT']];
+  const b=$('boot'); if(location.search.includes('noboot')){b.remove();return;} const L=[['','$ ops-agent --always-on'],['c','[ok] loading synthetic enterprise: issues, deploys, runbooks, contracts'],['c','[ok] correlation engine: deploy window 48h, keyword graph online'],['c','[ok] anthropic client: project .env key (shell vars ignored)'],['m','[..] establishing link with Claude'],['','[ok] link established · model armed'],['','[ok] compliance policy: 7 rules loaded'],['c','[ok] model router: haiku ⟶ sonnet ⟶ opus'],['c','[ok] investigator agent: 5 tools armed'],['m','[!!] watching production'],['big','ALWAYS-ON OPS AGENT']];
   let done=false; const end=()=>{if(done)return;done=true;b.classList.add('out');beep([220,440,880,1760],.07,'sawtooth',.04);setTimeout(()=>b.remove(),750);};
   b.onclick=end; addEventListener('keydown',end,{once:true});
   L.forEach(([c,t],i)=>{const d=el('div','l '+c,t); d.style.animationDelay=(i*260)+'ms'; b.append(d);});
@@ -474,16 +496,17 @@ function makeCard(ev, live){
   const h=el('h3',null,is.title);
   const body=el('div','cbody',(is.reporter?is.reporter+' — ':'')+(is.body||''));
   const corr=el('div','corr');
-  const th=el('div','thinking'); const tl=el('div'); tl.append('◆ Claude is analyzing', el('span','dots')); const thought=el('div','thought'); const hex=el('span','hex'); th.append(tl,thought,hex);
+  const route=el('div','route'); const steps=el('div','steps');
+  const th=el('div','thinking'); const tl=el('div'); tl.append('◆ Claude is analyzing', el('span','dots')); const thought=el('div','thought'); const hex=el('span','hex'); th.append(tl,thought,steps,hex);
   const ver=el('div','verdict');
   const clock=el('div','clock','');
-  inner.append(head,h,body,corr,th,ver); c.append(inner,clock);
+  inner.append(head,h,body,corr,route,th,ver); c.append(inner,clock);
   c.addEventListener('animationend',e=>{if(e.animationName==='cardIn')c.style.animation='none';});
   c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(900px) rotateY(${x*8}deg) rotateX(${-y*8}deg) translateZ(10px)`;});
   c.addEventListener('mouseleave',()=>{c.style.transform='';});
   const empty=$('empty'); if(empty)empty.remove();
   $('stream').prepend(c);
-  S.cards[is.id]={c,st,corr,thought,hex,ver,clock,timer:null,arrived:ev.t};
+  S.cards[is.id]={c,st,corr,route,steps,thought,hex,ver,clock,nsteps:0,timer:null,arrived:ev.t};
   if(!live) c.classList.add('replay');
 }
 function setState(card, state, label){card.c.dataset.state=state; card.st.className='state '+state; card.st.textContent=label;}
@@ -495,7 +518,7 @@ function onArrived(ev, live){
   log(ev.t,'arr',`▼ ${ev.issue.id} received (${ev.source}) — ${ev.issue.title}`, live);
   tick(`🚨 ${ev.issue.id}: ${ev.issue.title}`);
   if(live){
-    alertOverlay('⚠ INCOMING ' + ev.issue.id, ev.issue.title);
+    alertOverlay('⚠ INCOMING ' + ev.issue.id, ev.issue.title); speak('Incoming incident. '+ev.issue.title);
     shake(); surge([255,46,136]); shoot('w0','#ff2e88',8); beep([880,660,880,660],.11);
     laser('#ff2e88'); glitchPage(); hot(1500); shock(innerWidth/2,innerHeight/2,'#ff2e88'); setTimeout(()=>shock(innerWidth/2,innerHeight/2,'#00e5ff'),180);
     const r=S.cards[ev.issue.id].c.getBoundingClientRect(); burst(r.left+r.width/2, r.top+20, ['#ff2e88','#00e5ff','#ffffff'], 60, 7);
@@ -553,7 +576,10 @@ function onTriageDone(ev, live){
   tags.append(el('span','tag '+(r.rollback_recommended?'rollback':'norb'), r.rollback_recommended?'⟲ ROLLBACK ADVISED':'no rollback'));
   if(r.runbook) tags.append(el('span','tag notify','📖 '+r.runbook));
   asList(r.notify).slice(0,4).forEach(n=>tags.append(el('span','tag notify','🔔 '+n)));
+  const steps=asList(r.agent_steps).filter(x=>x&&typeof x==='object');
+  if(r.model) tags.append(el('span','tag time',`${(TIER[(r.route&&r.route.tier)||'']||[r.model])[0]} · ${r.agent_turns||1} turns · ${steps.length} tool calls`));
   tags.append(el('span','tag time',`⏱ ${ev.elapsed}s`));
+  if(steps.length){const vs=el('div','vsteps'); steps.forEach(s=>vs.append(el('span',null,'🔧 '+s.tool))); v.append(vs);}
   v.append(tags);
 
   if(!failed){S.done++; S.times.push(ev.elapsed); if(sev==='P0'||sev==='P1')S.crit++; if(r.rollback_recommended)S.rb++;}
@@ -563,7 +589,7 @@ function onTriageDone(ev, live){
   if(live){
     shoot('w3', color, 8);
     const rect=card.c.getBoundingClientRect(); const x=rect.right-60, y=rect.top+30;
-    if(sev==='P0'){burst(x,y,['#ff2e4d','#ff8a1f','#ffffff','#ff2e88'],220,14); flash('#ff2e4d'); glitchPage(); alarm(true); hot(4000); shock(x,y,'#ff2e4d'); setTimeout(()=>{shock(x,y,'#ffffff');burst(innerWidth/2,innerHeight*.4,['#ff2e4d','#ffd23f','#fff'],260,18);},250); laser('#ff2e4d'); shake(); surge([255,46,77]); alertOverlay('🔥 P0 — '+ev.issue_id, ds.length?`Suspect: ${ds[0].service} ${ds[0].version}${r.rollback_recommended?' · ROLLBACK ADVISED':''}`:'Critical incident'); beep([220,180,220,180,220],.18,'sawtooth',.05);}
+    if(sev==='P0'){speak(`P zero confirmed on ${ev.issue_id}. ${ds.length?'Suspect '+ds[0].service+'.':''} ${r.rollback_recommended?'Rollback advised.':''}`);burst(x,y,['#ff2e4d','#ff8a1f','#ffffff','#ff2e88'],220,14); flash('#ff2e4d'); glitchPage(); alarm(true); hot(4000); shock(x,y,'#ff2e4d'); setTimeout(()=>{shock(x,y,'#ffffff');burst(innerWidth/2,innerHeight*.4,['#ff2e4d','#ffd23f','#fff'],260,18);},250); laser('#ff2e4d'); shake(); surge([255,46,77]); alertOverlay('🔥 P0 — '+ev.issue_id, ds.length?`Suspect: ${ds[0].service} ${ds[0].version}${r.rollback_recommended?' · ROLLBACK ADVISED':''}`:'Critical incident'); beep([220,180,220,180,220],.18,'sawtooth',.05);}
     else if(sev==='P1'){burst(x,y,['#ff8a1f','#ffd23f','#fff'],120,10); flash('#ff8a1f'); laser('#ff8a1f'); shock(x,y,'#ff8a1f'); surge([255,138,31]); beep([523,659,784],.1,'triangle');}
     else {burst(x,y,[color,'#00e5ff','#fff'],70,7); beep([659,988],.1,'sine');}
   }
@@ -571,6 +597,36 @@ function onTriageDone(ev, live){
   setTimeout(()=>maybeFinale(live), 2500);
 }
 
+const TIER={haiku:['⚡ HAIKU','#2ee6a6'],sonnet:['◆ SONNET','#00e5ff'],opus:['♛ OPUS','#ffcf4a']};
+function speak(text){ if(!sound||!('speechSynthesis' in window))return; const u=new SpeechSynthesisUtterance(text); u.rate=1.08; u.pitch=.9; speechSynthesis.speak(u); }
+function onRouting(ev, live){
+  const card=S.cards[ev.issue_id]; if(!card)return; card.c.dataset.routing='1';
+  card.route.replaceChildren(); const p=el('span','picking'); p.append('⟢ router ', el('b',null,'haiku'), ' choosing a model'); p.append(el('span','dots')); card.route.append(p);
+  setState(card,'correlating','routing');
+}
+function onRouted(ev, live){
+  const card=S.cards[ev.issue_id]; if(!card)return; delete card.c.dataset.routing; card.c.dataset.routed='1';
+  const [label,color]=TIER[ev.tier]||[ev.tier,'#fff'];
+  card.route.replaceChildren(); const b=el('span','mbadge m-'+ev.tier,label); card.route.append(b, el('span','rreason',ev.reason||''));
+  if(ev.tier==='opus')card.c.classList.add('opus-run');
+  if(!live)b.style.animation='none';
+  S.mix[ev.tier]=(S.mix[ev.tier]||0)+1; const pill=$('mx-'+ev.tier); if(pill){pill.querySelector('b').textContent=S.mix[ev.tier]; if(live){pill.classList.remove('bump');void pill.offsetWidth;pill.classList.add('bump');}}
+  log(ev.t,'cl',`⟢ ${ev.issue_id} routed to ${ev.tier.toUpperCase()}${ev.router==='heuristic'?' (heuristic)':''} — ${ev.reason||''}`, live);
+  tick(`⟢ ${ev.issue_id} → ${label}`);
+  if(live){const r=b.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,[color,'#fff'],ev.tier==='opus'?120:50,ev.tier==='opus'?10:6);
+    if(ev.tier==='opus'){laser('#ffcf4a'); shock(r.left+r.width/2,r.top+r.height/2,'#ffcf4a'); speak('Routing to Opus.'); beep([392,523,659,784],.09,'triangle',.05);} else beep([660],.06,'sine',.04);}
+}
+function onAgentStep(ev, live){
+  const card=S.cards[ev.issue_id]; if(!card)return;
+  if(card.timer){clearInterval(card.timer); card.timer=null;}
+  const d=el('div', ev.kind==='tool'?'tool':'th');
+  if(ev.kind==='tool'){d.append('🔧 ', el('b',null,ev.tool), ' → '+(ev.summary||'')); card.thought.textContent='› '+ev.tool.replace(/_/g,' ')+'…'; card.nsteps++;}
+  else { d.textContent='💭 '+ev.text; }
+  if(!live)d.style.animation='none';
+  card.steps.append(d); while(card.steps.children.length>6)card.steps.firstChild.remove();
+  if(ev.kind==='tool'){log(ev.t,'cl',`🔧 ${ev.issue_id} ${ev.tool} → ${ev.summary||''}`, live);
+    if(live){shoot('w2','#00e5ff',4); const r=d.getBoundingClientRect(); burst(r.left+20,r.top+8,['#00e5ff','#8b5cff'],14,3); beep([1200],.03,'sine',.025);}}
+}
 /* ---------- compliance ---------- */
 function buildBoard(contracts){
   S.contracts=contracts; const g=$('cgrid'); g.replaceChildren();
@@ -615,6 +671,9 @@ function handle(ev){
     case 'feed_done': S.feedDone=true; setTimeout(()=>maybeFinale(live),2500); $('btnFeed').disabled=false; log(ev.t,'ok','■ feed drained — still watching', live); break;
     case 'ticket_arrived': onArrived(ev, live); break;
     case 'correlation': onCorrelation(ev, live); break;
+    case 'routing': onRouting(ev, live); break;
+    case 'routed': onRouted(ev, live); break;
+    case 'agent_step': onAgentStep(ev, live); break;
     case 'triage_start': onTriageStart(ev, live); break;
     case 'triage_done': onTriageDone(ev, live); break;
     case 'compliance_scan_start': $('btnComp').disabled=true; break;
@@ -649,7 +708,8 @@ const PRESETS=[
 PRESETS.forEach(([t,b])=>{const btn=el('button',null,t.slice(0,28)+'…'); btn.type='button'; btn.onclick=()=>{$('fTitle').value=t;$('fBody').value=b;}; $('presets').append(btn);});
 $('form').onsubmit=e=>{e.preventDefault(); const title=$('fTitle').value.trim(); if(!title)return;
   post('/incident',{title, body:$('fBody').value, reporter:$('fReporter').value}); $('modal').classList.remove('on'); $('fTitle').value=''; $('fBody').value='';};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').classList.remove('on');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').classList.remove('on');
+  if((e.key==='f'||e.key==='F')&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!$('boot')){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}});
 setInterval(()=>{const s=Math.max(0,Math.floor(Date.now()/1000-sessionStart)); $('uptime').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000);
 
 function onResize(){sizeCanvas(bg);sizeCanvas(fx);initNodes();}

@@ -17,8 +17,10 @@ from ops_agent.client import MODEL, make_client
 from ops_agent.compliance import check_contract, write_compliance_reports
 from ops_agent.correlate import candidate_deploys, match_runbooks
 from ops_agent.dashboard import build_dashboard
+from ops_agent.investigate import investigate
+from ops_agent.router import route
 from ops_agent.data import load_contracts, load_deploys, load_issues, load_policy, load_runbooks, parse_ts
-from ops_agent.triage import render_triage_markdown, stub_triage, triage_issue
+from ops_agent.triage import render_triage_markdown, stub_triage
 
 ROOT = Path(__file__).resolve().parent
 REPORTS = ROOT / "reports"
@@ -87,7 +89,7 @@ class Agent:
     def start_session(self) -> None:
         self.hub.reset({
             "type": "session_start",
-            "model": MODEL,
+            "model": "router → haiku · sonnet · opus",
             "contracts": list(self.contracts),
             "deploys": len(self.deploys),
             "runbooks": list(self.runbooks),
@@ -129,14 +131,18 @@ class Agent:
                          "score": round(d["score"], 2), "reasons": d.get("reasons", [])} for d in cands[:3]],
             "runbooks": [{"name": n, "score": round(s, 2)} for n, s in rbs[:2]],
         })
+        self._emit(gen, {"type": "routing", "issue_id": issue["id"]})
+        choice = route(self.client, issue, cands)
+        self._emit(gen, {"type": "routed", "issue_id": issue["id"], **choice})
         time.sleep(self.pace)
-        self._emit(gen, {"type": "triage_start", "issue_id": issue["id"]})
+        self._emit(gen, {"type": "triage_start", "issue_id": issue["id"], "model": choice["model"]})
         started = time.time()
         with self.lock:
-            related = [{"id": o["id"], "title": o["title"], "opened_at": o["opened_at"]}
-                       for o in self.seen.values() if o["id"] != issue["id"]]
+            related = [o for o in self.seen.values() if o["id"] != issue["id"]]
         try:
-            r = {**triage_issue(self.client, issue, cands, rbs, self.runbooks, related=related), "status": "ok"}
+            r = {**investigate(self.client, issue, self.deploys, self.runbooks, related, model=choice["model"],
+                               on_event=lambda e: self._emit(gen, {"type": "agent_step", "issue_id": issue["id"], **e})),
+                 "status": "ok", "model": choice["model"], "route": choice}
         except Exception as e:
             r = {**stub_triage(issue, cands, rbs), "status": "failed",
                  "root_cause": f"(triage failed: {type(e).__name__}: {str(e)[:200]})"}

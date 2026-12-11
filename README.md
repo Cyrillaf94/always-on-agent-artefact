@@ -48,6 +48,8 @@ Structured output uses tool use with `tool_choice: auto` (the model rejects forc
 ./demo.sh                 # http://127.0.0.1:8765 — options: --min-gap 4 --max-gap 12 --pace 0.8 --port 8765
 ```
 
+Each ticket is first routed by Claude Haiku to the right model (Haiku for low-impact asks, Sonnet for standard incidents, Opus for customer-facing or ambiguous ones), then investigated by a tool-using agent (`ops_agent/investigate.py`: list deploys, inspect a deploy, search and read runbooks, list open issues) that ends by submitting a structured triage. The CLI (`run.py`) still uses the single-call triage.
+
 The agent runs continuously. Tickets arrive at random times from the incident feed, from any new JSON dropped into `issues/`, or from the "+ New incident" form. Each one is correlated and triaged by Claude live, streamed to the browser over SSE. "Compliance scan" runs Card C on the contracts. The server binds to localhost only.
 
 - `ops_agent/data.py` — loaders for issues, deploys, runbooks, contracts, policy
