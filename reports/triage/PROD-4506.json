@@ -4,18 +4,18 @@
   "severity": "P3",
   "suspected_deploys": [],
   "runbook": null,
-  "root_cause": "Not an incident. This is a feature request to add a max_concurrency setting (default 1) to WorkerPool, with dispatcher support and a back-pressure signal, so the new ingestion pipeline can run up to 8 concurrent batches. The current serialisation of batch jobs is existing design, not a regression. The candidate deploy (auth-service v6.0.0, Redis session storage) touches unrelated code, and the payment-service runbook (matched on keywords) doesn't apply. No deploy is implicated.",
+  "root_cause": "Not an incident. This is a feature proposal to add a max_concurrency setting (default 1) to WorkerPool, with dispatcher support and a back-pressure signal, so the new ingestion pipeline can run up to 8 concurrent batches. The issue describes no failure, error or degradation. The auth-service v6.0.0 candidate deploy is only a time-proximity heuristic match. It touches session storage and has no connection to the worker pool. Neither runbook applies: one covers payment-service degradation and the other covers login 502 windows.",
   "recommended_fix": [
-    "Route to the worker-pool/platform team backlog for design review.",
-    "Add WorkerPool max_concurrency (default 1, so existing behaviour is preserved) and make the dispatcher honour it.",
-    "Define a back-pressure signal, e.g. a queue depth threshold or a blocking/rejecting submit, and document it.",
-    "Add concurrency tests and load-test at 8 concurrent batches, checking for shared-state and DB connection pool limits, before the ingestion pipeline depends on it.",
-    "Label the issue as a feature request and assign an owner."
+    "Route to the owning team's backlog for design review of WorkerPool max_concurrency (default 1 to preserve current behaviour).",
+    "Update the dispatcher to honour max_concurrency.",
+    "Define the back-pressure signal, e.g. queue depth or a rejected/blocked callback.",
+    "Add tests for concurrency up to 8 and for the default of 1.",
+    "Check downstream limits such as DB connection pools before enabling higher concurrency for the ingestion pipeline."
   ],
   "rollback_recommended": false,
   "notify": [
     "priya.shah@bts-synthetic.example"
   ],
-  "summary": "Feature request, not an incident: add configurable parallelism (max_concurrency, default 1) and back-pressure to WorkerPool for the new ingestion pipeline. No deploy correlation and no runbook applies. It shares no root cause with PROD-4487, PROD-4498, PROD-4519 or PROD-4521. Triaged as P3 backlog work.",
+  "summary": "PROD-4506 is a feature request, not an incident. It asks for configurable concurrency (max_concurrency, default 1) in WorkerPool, plus dispatcher support and a back-pressure signal, for the ingestion pipeline. No deploy is implicated, because the auth-service v6.0.0 candidate is unrelated. No runbook applies. Other open issues (PROD-4519, PROD-4487, PROD-4521) have different root causes and are not linked. Triaged as P3 backlog.",
   "status": "ok"
 }
