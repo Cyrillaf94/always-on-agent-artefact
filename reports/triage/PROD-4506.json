@@ -1,0 +1,21 @@
+{
+  "issue_id": "PROD-4506",
+  "category": "feature_request",
+  "severity": "P3",
+  "suspected_deploys": [],
+  "runbook": null,
+  "root_cause": "Not an incident. This is a feature proposal to add a max_concurrency setting (default 1) to WorkerPool, with dispatcher support and a back-pressure signal, so the new ingestion pipeline can run up to 8 concurrent batches. The issue describes no failure, error or degradation. The auth-service v6.0.0 candidate deploy is only a time-proximity heuristic match. It touches session storage and has no connection to the worker pool. Neither runbook applies: one covers payment-service degradation and the other covers login 502 windows.",
+  "recommended_fix": [
+    "Route to the owning team's backlog for design review of WorkerPool max_concurrency (default 1 to preserve current behaviour).",
+    "Update the dispatcher to honour max_concurrency.",
+    "Define the back-pressure signal, e.g. queue depth or a rejected/blocked callback.",
+    "Add tests for concurrency up to 8 and for the default of 1.",
+    "Check downstream limits such as DB connection pools before enabling higher concurrency for the ingestion pipeline."
+  ],
+  "rollback_recommended": false,
+  "notify": [
+    "priya.shah@bts-synthetic.example"
+  ],
+  "summary": "PROD-4506 is a feature request, not an incident. It asks for configurable concurrency (max_concurrency, default 1) in WorkerPool, plus dispatcher support and a back-pressure signal, for the ingestion pipeline. No deploy is implicated, because the auth-service v6.0.0 candidate is unrelated. No runbook applies. Other open issues (PROD-4519, PROD-4487, PROD-4521) have different root causes and are not linked. Triaged as P3 backlog.",
+  "status": "ok"
+}

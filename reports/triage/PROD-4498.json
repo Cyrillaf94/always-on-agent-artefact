@@ -1,0 +1,23 @@
+{
+  "issue_id": "PROD-4498",
+  "category": "incident",
+  "severity": "P2",
+  "suspected_deploys": [],
+  "runbook": "auth-502-windows.md",
+  "root_cause": "Most likely connection pool exhaustion on the auth-service \u2192 users-db link. This is not yet confirmed. The evidence fits the runbook: 25-35s self-resolving 502 windows on POST /auth/login, upstream timeouts in LB logs, no pod restarts, and no deploys in the windows. The runbook says auth-service holds DB connections for the full duration of the intentionally slow bcrypt check, so load spikes can drain the pool (default DB_POOL_SIZE 30) faster than it refills. Confirmation requires db_pool_idle metrics during a window. No deploy or config change is implicated, since the candidate deploy list is empty and the reporter states there were no deploys.",
+  "recommended_fix": [
+    "Confirm the cause: on an auth-service pod run `curl localhost:9090/metrics | grep db_pool` and check whether db_pool_idle is 0 during a 502 window. Check historical metrics for the 3 windows if they are available.",
+    "Short-term, if confirmed: raise DB_POOL_SIZE in auth-service/config/prod.yaml from 30 to 60 and redeploy. First confirm that users-db can handle the extra connections.",
+    "Long-term: migrate password hashing from bcrypt to argon2id, tracked in PROD-4221, to shorten connection hold time.",
+    "Do NOT scale up auth-service pods, because more pods drain the same DB pool faster.",
+    "Do NOT increase the load balancer timeout, because that only hides the symptom.",
+    "Add an alert on db_pool_idle == 0 so the next window is captured with evidence."
+  ],
+  "rollback_recommended": false,
+  "notify": [
+    "auth-service on-call",
+    "platform/database team (users-db)"
+  ],
+  "summary": "Three self-resolving 25-35s 502 windows on POST /auth/login in 24h, with LB upstream timeouts, no pod restarts and no deploys. This matches the auth-502-windows.md runbook (connection pool exhaustion, auth-service \u2192 users-db). No deploy is blamed. Severity is P2 because the windows are intermittent, short and self-recovering, and the issue states no multi-region or revenue-wide scope. Escalate if the windows become longer or more frequent, or if they span regions. None of the other open issues share this root cause: PROD-4519 is upload latency, PROD-4487 and PROD-4521 are checkout/PaymentService, and PROD-4506 is a feature request.",
+  "status": "ok"
+}

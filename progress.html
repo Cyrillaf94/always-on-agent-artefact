@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="5">
+<title>Hackathon Progress</title>
+<style>
+  :root{--bg:#f6f7f9;--panel:#fff;--border:#e3e6ea;--text:#1b1f24;--muted:#636b75;--accent:#3b5bfd;--ok:#1a8a52;--run:#b5760a;}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14161a;--panel:#1c1f25;--border:#2b2f37;--text:#e8eaed;--muted:#9aa2ad;--accent:#7d93ff;--ok:#3ecb83;--run:#e3a53d;}}
+  :root[data-theme="dark"]{--bg:#14161a;--panel:#1c1f25;--border:#2b2f37;--text:#e8eaed;--muted:#9aa2ad;--accent:#7d93ff;--ok:#3ecb83;--run:#e3a53d;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+  .wrap{max-width:760px;margin:0 auto;padding:32px 16px;}
+  h1{font-size:1.4rem;margin:0 0 4px;} .muted{color:var(--muted);font-size:.88rem;}
+  .bar{height:22px;background:var(--border);border-radius:999px;overflow:hidden;margin:18px 0 6px;}
+  .fill{height:100%;background:var(--accent);transition:width .4s;}
+  .row{display:flex;justify-content:space-between;font-size:.85rem;}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:20px;font-size:.85rem;}
+  td,th{padding:8px 10px;border-top:1px solid var(--border);text-align:left;vertical-align:top;}
+  th{background:var(--bg);font-size:.72rem;text-transform:uppercase;color:var(--muted);border-top:none;}
+  .s-done{color:var(--ok);font-weight:600;} .s-run{color:var(--run);font-weight:600;} .s-todo{color:var(--muted);}
+  .log{margin-top:20px;font-size:.82rem;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Always-On Ops Agent — Hackathon</h1>
+<div class="muted">PO : Claude · Début 14:38:51 · Deadline 14:58:51 · Rafraîchissement auto 5s</div>
+<div class="bar"><div class="fill" style="width:100%"></div></div>
+<div class="row"><span><b>100%</b> — 16/16 tâches · livré à 14:46, 12 min avant la deadline</span><span class="muted">MAJ 14:46</span></div>
+<table>
+<thead><tr><th>#</th><th>Tâche</th><th>Owner</th><th>Statut</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Roadmap, archi, contrats d'interface</td><td>PO</td><td class="s-done">done</td></tr>
+<tr><td>2</td><td>Env Python (.venv, anthropic, dotenv, pytest)</td><td>PO</td><td class="s-done">done</td></tr>
+<tr><td>3</td><td>Loaders données (data.py)</td><td>Junior</td><td class="s-done">done</td></tr>
+<tr><td>4</td><td>Corrélation déterministe incident↔deploy↔runbook</td><td>Junior</td><td class="s-done">done</td></tr>
+<tr><td>5</td><td>Tests data + corrélation</td><td>Junior</td><td class="s-done">done</td></tr>
+<tr><td>6</td><td>Client Claude (.env local only) + triage structuré</td><td>Senior</td><td class="s-done">done</td></tr>
+<tr><td>7</td><td>CLI run.py + rapports</td><td>Senior</td><td class="s-done">done</td></tr>
+<tr><td>8</td><td>Tests triage (fake client)</td><td>Senior</td><td class="s-done">done</td></tr>
+<tr><td>9</td><td>Card C — compliance checker</td><td>Mid</td><td class="s-done">done</td></tr>
+<tr><td>10</td><td>Tests compliance (fake client)</td><td>Mid</td><td class="s-done">done</td></tr>
+<tr><td>11</td><td>Intégration + suite de tests verte</td><td>PO</td><td class="s-done">done</td></tr>
+<tr><td>12</td><td>Run réel API (triage + compliance)</td><td>PO</td><td class="s-done">done</td></tr>
+<tr><td>13</td><td>Frontend dashboard (demande client)</td><td>Front</td><td class="s-done">done</td></tr>
+<tr><td>14</td><td>Juge : review indépendante (demande client)</td><td>Juge</td><td class="s-done">done</td></tr>
+<tr><td>15</td><td>Fixes post-review</td><td>PO</td><td class="s-done">done</td></tr>
+<tr><td>16</td><td>README + commit</td><td>PO</td><td class="s-done">done</td></tr>
+</tbody></table>
+<div class="log"><b>Journal</b><br>14:38 Kickoff · 14:40 venv prêt · 14:40 3 devs lancés en parallèle · 14:41 README rédigé par le PO · 14:41 Junior + Mid livrés, revue PO OK, 13 tests verts · 14:41 Senior livré, 16 tests verts · 14:41 Bug API : tool_choice forcé refusé → fix PO · 14:42 Bug parsing JSON → fix PO · 14:42 Run réel OK : PROD-4521 P0 → payment-service v4.8.2 (0.90), PROD-4487 → flag tenant-config (0.85), Sirius risque 9/10 · 14:43 Dev front lancé · 14:43 Dashboard livré, rendu vérifié (Chrome headless) · 14:44 Bug : 2 triages incomplets → retry + max_tokens, 5/5 complets · 14:44 Juge lancé · 14:45 Verdict juge : ship with fixes, 7.5/10 · 14:45 3 majeurs corrigés (clé .env uniquement, échecs visibles, compliance sans faux résultats) + incidents liés · 14:46 Run réel final OK, 17 tests verts, dashboard ouvert · 14:46 Commit 2f10c58 — LIVRÉ</div>
+</div></body></html>

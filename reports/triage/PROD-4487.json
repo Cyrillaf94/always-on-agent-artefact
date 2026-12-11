@@ -1,0 +1,37 @@
+{
+  "issue_id": "PROD-4487",
+  "category": "incident",
+  "severity": "P1",
+  "suspected_deploys": [
+    {
+      "service": "tenant-config-service",
+      "version": "v3.2.1",
+      "confidence": 0.8,
+      "rationale": "Deployed 07:12:08Z, about 13 minutes before the 07:25Z onset. It enabled the 'guest-checkout' flag for cohort B, which includes Acme Corp. Other customers are unaffected, which fits a tenant-scoped activation. The timing and tenant scope both match."
+    },
+    {
+      "service": "payment-service",
+      "version": "v4.8.2",
+      "confidence": 0.6,
+      "rationale": "Deployed 2026-05-19T14:04Z and added guest checkout support. It is the likely carrier of the latent bug. The runbook's known NPE at PaymentService.java:142 affects customers in the guest checkout flow, where savedPaymentMethod is null. It stayed dormant until the flag turned the path on for Acme. It is not the trigger on its own, because the failure began only after the flag change and only for the flagged tenant. This is not confirmed: no stack trace is attached."
+    }
+  ],
+  "runbook": "payment-service-degraded.md",
+  "root_cause": "Probable cause: the tenant-config-service v3.2.1 flag change enabled 'guest-checkout' for cohort B, including Acme Corp, at 07:12Z. That activated the guest checkout code path shipped in payment-service v4.8.2. The path likely hits the runbook's known unfixed NPE at PaymentService.java:142, where customer.savedPaymentMethod is null in the guest checkout flow. The result is the payment confirmation step hanging with a spinner. This is inferred from timing, tenant scope and the runbook. It has not been confirmed with a stack trace or logs. The frontend v12.4.1 pricing copy change is unrelated.",
+  "recommended_fix": [
+    "Immediately roll back tenant-config-service to v3.2.0, or disable the 'guest-checkout' flag for cohort B. This is the fastest, lowest-risk mitigation and restores Acme's checkout without touching payment-service.",
+    "Confirm in payment-service logs for Acme's tenant that there is an NPE at PaymentService.java:142 starting about 07:25Z. Also check for timeouts on processCharge.",
+    "Ship the runbook hotfix: add a null check at PaymentService.java:142 that falls back to the request's paymentMethodToken. Do this before re-enabling guest-checkout for any cohort.",
+    "Before re-enabling the flag, test the guest checkout flow in staging. Roll the flag out gradually, not to a whole cohort at once.",
+    "Have the CSM tell Acme's CTO that the cause is identified and a mitigation is in progress. Verify with Acme that checkout completes after the flag revert.",
+    "Do not roll back payment-service unless the flag revert fails to resolve the problem. Other tenants are unaffected."
+  ],
+  "rollback_recommended": true,
+  "notify": [
+    "#payments-oncall",
+    "customer-success (CSM for Acme Corp)",
+    "tenant-config-service owners"
+  ],
+  "summary": "Acme Corp (2,400 seats) has been unable to complete checkout since 07:25Z. The issue is tenant-specific and affects one tenant, so it is P1 under the runbook. It most likely follows the 07:12Z tenant-config-service v3.2.1 flag change enabling guest-checkout for cohort B. That flag exposes the guest-checkout path from payment-service v4.8.2, which probably triggers the known NPE at line 142. Roll back the flag change to v3.2.0 and hotfix the null check. PROD-4519 (slow mobile image uploads) shows no evidence of a shared root cause and is not linked.",
+  "status": "ok"
+}

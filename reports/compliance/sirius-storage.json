@@ -1,0 +1,50 @@
+{
+  "contract": "sirius-storage.md",
+  "vendor": "Sirius Storage SDN BHD",
+  "findings": [
+    {
+      "rule": "data_residency",
+      "status": "violation",
+      "evidence": "Customer data is stored in Sirius's data centres in Malaysia and Singapore.",
+      "explanation": "Data is stored in Malaysia and Singapore, with no EU/EEA-only commitment. Sirius may also relocate data at its sole discretion. This permits EU customer data to be processed outside the EU."
+    },
+    {
+      "rule": "audit_rights",
+      "status": "violation",
+      "evidence": "on not less than 180 days' notice and not more than once every two years",
+      "explanation": "The policy allows at most 90 days' notice. 180 days exceeds that. The once-every-two-years limit and customer-borne costs make the right even weaker."
+    },
+    {
+      "rule": "termination",
+      "status": "violation",
+      "evidence": "Termination for convenience is not permitted during the initial term.",
+      "explanation": "The policy requires termination for convenience on no more than 90 days' notice. Here it is excluded during a 5-year initial term. Non-renewal also needs 365 days' notice."
+    },
+    {
+      "rule": "liability_cap",
+      "status": "violation",
+      "evidence": "capped at three (3) months of fees paid",
+      "explanation": "A 3-month cap is below the 12-month minimum. The clause says it covers data breach or loss, so those scenarios are capped at that low amount."
+    },
+    {
+      "rule": "subprocessors",
+      "status": "violation",
+      "evidence": "without prior notice to or consent from the customer",
+      "explanation": "The policy requires at least 30 days' written notice before a new subprocessor is added. The contract gives no notice at all."
+    },
+    {
+      "rule": "breach_notification",
+      "status": "violation",
+      "evidence": "notify the customer of confirmed security incidents in due course",
+      "explanation": "No specific window is stated, and the policy requires 72 hours. Notice applies only to confirmed incidents, and the timing is vague."
+    },
+    {
+      "rule": "governing_law",
+      "status": "needs_review",
+      "evidence": "This Agreement is governed by the laws of Malaysia.",
+      "explanation": "Malaysia has a data protection statute, the PDPA 2010, so it is not clearly a jurisdiction with no regime. It is not on the listed mature jurisdictions, and its enforcement maturity is uncertain. Legal should decide whether it counts as 'similar'."
+    }
+  ],
+  "overall": "non_compliant",
+  "risk_score": 9
+}

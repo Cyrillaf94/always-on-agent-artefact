@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Always-On Ops Agent — Repo</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --border:#e3e6ea; --text:#1b1f24; --muted:#636b75;
+    --accent:#3b5bfd; --ok:#1a8a52; --ok-bg:#e8f7ef; --warn:#b5760a; --warn-bg:#fdf3df;
+    --bad:#c4282e; --bad-bg:#fdecec; --code-bg:#f0f2f5;
+    --sev-p0:#c4282e; --sev-p1:#b5760a; --sev-p3:#636b75;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#14161a; --panel:#1c1f25; --border:#2b2f37; --text:#e8eaed; --muted:#9aa2ad;
+      --accent:#7d93ff; --ok:#3ecb83; --ok-bg:#103523; --warn:#e3a53d; --warn-bg:#3a2e10;
+      --bad:#ff6b6b; --bad-bg:#3a1414; --code-bg:#22262e;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#14161a; --panel:#1c1f25; --border:#2b2f37; --text:#e8eaed; --muted:#9aa2ad;
+    --accent:#7d93ff; --ok:#3ecb83; --ok-bg:#103523; --warn:#e3a53d; --warn-bg:#3a2e10;
+    --bad:#ff6b6b; --bad-bg:#3a1414; --code-bg:#22262e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    line-height:1.5;
+  }
+  .wrap{max-width:980px; margin:0 auto; padding:32px 16px 80px;}
+  header.top{margin-bottom:28px;}
+  header.top h1{font-size:1.7rem; margin:0 0 6px;}
+  header.top p{color:var(--muted); margin:0; max-width:640px;}
+  .badge-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;}
+  .badge{font-size:.78rem; padding:4px 10px; border-radius:999px; background:var(--code-bg); color:var(--muted); border:1px solid var(--border);}
+
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:24px 0 36px;}
+  .stat{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; text-align:center;}
+  .stat .n{font-size:1.5rem; font-weight:700;}
+  .stat .l{font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;}
+  @media (max-width:640px){ .stats{grid-template-columns:repeat(2,1fr);} }
+
+  section{margin-bottom:40px;}
+  section > h2{font-size:1.1rem; margin:0 0 4px; display:flex; align-items:center; gap:8px;}
+  section > .sub{color:var(--muted); font-size:.88rem; margin:0 0 16px;}
+
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:12px;}
+  .card h3{margin:0 0 6px; font-size:.98rem;}
+  .card .meta{font-size:.78rem; color:var(--muted); margin-bottom:8px;}
+  .card p{margin:0; font-size:.88rem; color:var(--text);}
+  .tag{display:inline-block; font-size:.7rem; font-weight:600; padding:2px 8px; border-radius:6px; margin-right:6px;}
+  .tag.p0{background:var(--bad-bg); color:var(--sev-p0);}
+  .tag.p1{background:var(--warn-bg); color:var(--sev-p1);}
+  .tag.p3{background:var(--code-bg); color:var(--sev-p3);}
+
+  .link-chain{margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); font-size:.82rem;}
+  .link-chain .step{display:flex; gap:8px; align-items:flex-start; margin-bottom:4px;}
+  .link-chain .dot{color:var(--accent); flex:none;}
+  .link-chain code{background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:.78rem;}
+
+  table{width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--border); border-radius:12px; overflow:hidden; font-size:.85rem;}
+  thead th{text-align:left; background:var(--code-bg); padding:10px 12px; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em; color:var(--muted);}
+  tbody td{padding:10px 12px; border-top:1px solid var(--border); vertical-align:top;}
+  tbody tr:hover{background:var(--code-bg);}
+
+  .pill{display:inline-flex; align-items:center; gap:4px; font-size:.75rem; font-weight:600; padding:3px 9px; border-radius:999px;}
+  .pill.ok{background:var(--ok-bg); color:var(--ok);}
+  .pill.bad{background:var(--bad-bg); color:var(--bad);}
+  .pill.flag{background:var(--warn-bg); color:var(--warn);}
+
+  .matrix{overflow-x:auto;}
+  .matrix table{min-width:720px;}
+  .matrix td, .matrix th{text-align:center;}
+  .matrix td:first-child, .matrix th:first-child{text-align:left; white-space:nowrap;}
+
+  footer{color:var(--muted); font-size:.8rem; border-top:1px solid var(--border); padding-top:18px; margin-top:8px;}
+  footer code{background:var(--code-bg); padding:1px 5px; border-radius:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>Always-On Ops Agent — repo synthétique</h1>
+    <p>Environnement de données fictives servant de terrain de jeu à un agent qui corrèle incidents, déploiements, runbooks, et vérifie la conformité des contrats vendor. Aucun code applicatif ici : uniquement les artefacts que l'agent lit.</p>
+    <div class="badge-row">
+      <span class="badge">Données 100% fictives</span>
+      <span class="badge">Clé API via .env local (projet)</span>
+      <span class="badge">.gitignore à jour</span>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="n">5</div><div class="l">Incidents ouverts</div></div>
+    <div class="stat"><div class="n">5</div><div class="l">Déploiements récents</div></div>
+    <div class="stat"><div class="n">3</div><div class="l">Runbooks</div></div>
+    <div class="stat"><div class="n">3</div><div class="l">Contrats vendor</div></div>
+  </div>
+
+  <section>
+    <h2>🔥 Incidents — <span style="color:var(--muted); font-weight:400;">avec corrélation déploiement / runbook</span></h2>
+    <p class="sub">Ce que l'agent est censé reconstituer automatiquement, sans qu'on le lui dise.</p>
+
+    <div class="card">
+      <span class="tag p0">P0 — client visible</span>
+      <h3>PROD-4487 — Checkout cassé pour Acme Corp (2 400 users)</h3>
+      <div class="meta">Ouvert 20/05 07:33 · reporter customer-success</div>
+      <p>Spinner infini sur la confirmation de paiement. Tenant-spécifique : seul Acme est touché.</p>
+      <div class="link-chain">
+        <div class="step"><span class="dot">→</span> Lié à <strong>PROD-4521</strong> (NPE dans PaymentService, mêmes ~2 400 checkouts)</div>
+        <div class="step"><span class="dot">→</span> Code bug déployé la veille : <code>payment-service v4.8.2</code> "Add guest checkout support" (19/05 14:04)</div>
+        <div class="step"><span class="dot">→</span> Mais dormant jusqu'au <code>tenant-config-service v3.2.1</code> activant le feature flag <code>guest-checkout</code> pour le cohort B <strong>incluant Acme</strong> (20/05 07:12) — 21 min avant l'ouverture du ticket</div>
+        <div class="step"><span class="dot">→</span> Runbook <code>payment-service-degraded.md</code> : bug connu, <code>PaymentService.java:142</code>, <code>customer.savedPaymentMethod</code> null en guest checkout. Fix : null-check + fallback sur <code>paymentMethodToken</code></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="tag p0">P0 — même incident</span>
+      <h3>PROD-4521 — NullPointerException dans PaymentService au checkout</h3>
+      <div class="meta">Ouvert 19/05 14:18 · monitoring-alerts</div>
+      <p>p99 /checkout : 800ms → 8.2s, erreurs +340%. Stack trace pointe <code>PaymentService.java:142</code>. ~2 400 checkouts affectés, us-east-1 + eu-west-2.</p>
+    </div>
+
+    <div class="card">
+      <span class="tag p1">P1 — intermittent</span>
+      <h3>PROD-4519 — Uploads photo lents sur mobile</h3>
+      <div class="meta">Ouvert 18/05 09:42 · customer-support</div>
+      <p>30-60s pour uploader une photo produit, iOS et Android. CDN "normal" en apparence, aucune erreur backend.</p>
+      <div class="link-chain">
+        <div class="step"><span class="dot">→</span> Déploiement <code>signing-service v2.1.4</code> "Reduce URL TTL for security review" (17/05 11:22) — <code>URL_TTL_SECONDS</code> réduit dans <code>config/prod.yaml</code></div>
+        <div class="step"><span class="dot">→</span> Runbook <code>cdn-upload-latency.md</code> : exactement le bug connu — TTL de signature réduit à 300s en PR #4189, cause les stalls. Fix : remettre à 3600</div>
+        <div class="step"><span class="dot">→</span> Timing cohérent : symptôme apparu ~1 jour après le déploiement</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="tag p1">P1 — sans cause évidente</span>
+      <h3>PROD-4498 — 502 intermittents sur /auth/login</h3>
+      <div class="meta">Ouvert 12/05 22:14 · monitoring-alerts</div>
+      <p>3 fenêtres de 502 (~30s) en 24h. Aucun déploi corrélé, pods stables, timeouts upstream côté load balancer.</p>
+      <div class="link-chain">
+        <div class="step"><span class="dot">→</span> Runbook <code>auth-502-windows.md</code> : épuisement du pool de connexions <code>auth-service → users-db</code> pendant les pics, à cause du coût du hash bcrypt</div>
+        <div class="step"><span class="dot">→</span> Fix court terme : <code>DB_POOL_SIZE</code> 30→60. Ne pas scaler les pods (aggrave le problème)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="tag p3">Feature request</span>
+      <h3>PROD-4506 — Batchs parallèles dans le worker pool</h3>
+      <div class="meta">Ouvert 15/05 16:01 · priya.shah</div>
+      <p>Demande d'évolution, pas un incident — ajout d'un <code>max_concurrency</code> au WorkerPool.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>🚀 Déploiements récents</h2>
+    <table>
+      <thead><tr><th>Service</th><th>Version</th><th>Quand</th><th>Résumé</th><th>Rollback</th></tr></thead>
+      <tbody>
+        <tr><td>tenant-config-service</td><td>v3.2.1</td><td>20/05 07:12</td><td>Active le flag guest-checkout pour cohort B (Acme inclus)</td><td><span class="pill ok">oui</span></td></tr>
+        <tr><td>frontend</td><td>v12.4.1</td><td>20/05 06:50</td><td>Copy update page pricing</td><td><span class="pill ok">oui</span></td></tr>
+        <tr><td>payment-service</td><td>v4.8.2</td><td>19/05 14:04</td><td>Add guest checkout support</td><td><span class="pill ok">oui</span></td></tr>
+        <tr><td>signing-service</td><td>v2.1.4</td><td>17/05 11:22</td><td>Reduce URL TTL for security review</td><td><span class="pill ok">oui</span></td></tr>
+        <tr><td>auth-service</td><td>v6.0.0</td><td>14/05 08:15</td><td>Major : session storage → Redis</td><td><span class="pill bad">non</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>📖 Runbooks</h2>
+    <div class="card"><h3>payment-service-degraded.md</h3><p>Checklist : déploiements récents → Stripe upstream → pool DB → bug NPE connu. Grille de sévérité incluse.</p></div>
+    <div class="card"><h3>cdn-upload-latency.md</h3><p>Distingue problème CDN vendor vs régression interne (TTL de signature) selon que la latence touche une seule région ou toutes.</p></div>
+    <div class="card"><h3>auth-502-windows.md</h3><p>Root cause à 95% : épuisement du pool de connexions dû au coût du bcrypt. Liste explicite des mauvaises réponses à ne pas faire.</p></div>
+  </section>
+
+  <section>
+    <h2>📑 Conformité contrats vendor</h2>
+    <p class="sub">Contrats dans <code>contracts/</code> évalués contre <code>compliance-policy.md</code>.</p>
+    <div class="matrix">
+    <table>
+      <thead>
+        <tr><th>Critère</th><th>Acme Data Platform</th><th>Globex Messaging</th><th>Sirius Storage</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Résidence données EU</td><td><span class="pill bad">violation</span></td><td><span class="pill ok">conforme</span></td><td><span class="pill bad">violation</span></td></tr>
+        <tr><td>Droit d'audit (≤90j préavis)</td><td><span class="pill ok">conforme</span> (60j)</td><td><span class="pill ok">conforme</span> (30j)</td><td><span class="pill bad">violation</span> (180j)</td></tr>
+        <tr><td>Résiliation convenance (≤90j)</td><td><span class="pill ok">conforme</span> (90j)</td><td><span class="pill ok">conforme</span> (60j)</td><td><span class="pill bad">violation</span> (exclue, terme initial 5 ans)</td></tr>
+        <tr><td>Plafond responsabilité (≥12 mois)</td><td><span class="pill ok">conforme</span></td><td><span class="pill ok">conforme</span></td><td><span class="pill bad">violation</span> (3 mois)</td></tr>
+        <tr><td>Notif sous-traitant (≥30j avant)</td><td><span class="pill bad">violation</span> (après coup)</td><td><span class="pill ok">conforme</span> (30j avant)</td><td><span class="pill bad">violation</span> (aucune)</td></tr>
+        <tr><td>Notif breach (≤72h)</td><td><span class="pill bad">violation</span> (96h)</td><td><span class="pill ok">conforme</span> (24h)</td><td><span class="pill bad">violation</span> (pas de délai)</td></tr>
+        <tr><td>Juridiction</td><td><span class="pill flag">à vérifier</span> (Californie)</td><td><span class="pill ok">conforme</span> (England & Wales)</td><td><span class="pill bad">violation</span> (Malaisie)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="sub" style="margin-top:10px;">Sirius Storage cumule quasiment toutes les violations possibles — candidat évident pour une alerte de l'agent compliance.</p>
+  </section>
+
+  <footer>
+    Repo : <code>always-on-agent-artefact</code> · Secrets isolés via <code>.env</code> + <code>.claude/settings.local.json</code> (tous deux gitignorés) · Auth confirmée via <code>claude doctor</code> : API-key, pas compte personnel.
+  </footer>
+
+</div>
+</body>
+</html>

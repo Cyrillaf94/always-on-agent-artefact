@@ -1,0 +1,32 @@
+{
+  "issue_id": "PROD-4521",
+  "category": "incident",
+  "severity": "P0",
+  "suspected_deploys": [
+    {
+      "service": "payment-service",
+      "version": "v4.8.2",
+      "confidence": 0.93,
+      "rationale": "Deployed 14:04:11Z, about 14 minutes before the alert at 14:18:23Z, which matches the 14-minute latency ramp. The release is 'Add guest checkout support' and changes PaymentService.java, PaymentController.java and CheckoutRequest.java, the same classes in the stack trace (PaymentService.processCharge:142, PaymentController.charge:67). The runbook documents the NPE at line 142 as the known bug where customer.savedPaymentMethod is null in the guest checkout flow. It is the only candidate deploy and a rollback target (v4.8.1) is available."
+    }
+  ],
+  "runbook": "payment-service-degraded.md",
+  "root_cause": "The payment-service v4.8.2 guest checkout change introduces guest flows where customer.savedPaymentMethod is null. PaymentService.processCharge dereferences it at line 142 without a null check, which throws an NPE. This is the known bug described in the runbook. The errors are in two regions (us-east-1 and eu-west-2) with about 2,400 active checkouts affected, so it is a code regression and not a regional or upstream problem. Stripe status and DB pool exhaustion were not checked and should be quickly ruled out, but the trace and deploy timing point strongly at the deploy.",
+  "recommended_fix": [
+    "Roll back payment-service from v4.8.2 to the last known good v4.8.1 immediately.",
+    "Page #payments-oncall now.",
+    "Ship a hotfix: add a null check at PaymentService.java:142 that falls back to the request's paymentMethodToken when customer.savedPaymentMethod is null. Add a regression test for the guest checkout path, then redeploy.",
+    "After rollback, confirm that /checkout p99 returns to about 800ms and the error rate returns to baseline in both us-east-1 and eu-west-2.",
+    "Quickly confirm status.stripe.com and the payment-service connection pool metrics are healthy to rule out secondary causes.",
+    "Link PROD-4487 (Acme Corp cannot complete checkout) to this incident and have the CSM notify Acme once the fix is confirmed. PROD-4519 (slow image uploads) is unrelated: it has a different symptom, opened before the deploy, and matches the cdn-upload-latency runbook."
+  ],
+  "rollback_recommended": true,
+  "notify": [
+    "#payments-oncall",
+    "payment-service owners",
+    "incident commander",
+    "CSM for Acme Corp (PROD-4487)"
+  ],
+  "summary": "P0: /checkout p99 rose from 800ms to 8.2s and the error rate is up 340% in us-east-1 and eu-west-2, affecting about 2,400 active checkouts. The cause is an NPE at PaymentService.java:142, introduced by payment-service v4.8.2 (guest checkout, deployed 14 minutes before the alert). Roll back to v4.8.1 and hotfix with a null check. PROD-4487 (Acme Corp checkout failure) very likely shares this root cause. PROD-4519 (slow image uploads) is unrelated.",
+  "status": "ok"
+}

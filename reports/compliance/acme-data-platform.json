@@ -1,0 +1,50 @@
+{
+  "contract": "acme-data-platform.md",
+  "vendor": "Acme Data Platform Ltd.",
+  "findings": [
+    {
+      "rule": "data_residency",
+      "status": "violation",
+      "evidence": "Vendor may process customer data in any region where Vendor maintains infrastructure, including the United States, Ireland, and Singapore.",
+      "explanation": "The clause permits EU data to be processed in the US and Singapore. It gives only a 'reasonable efforts' commitment to keep EU data in the EU and expressly does not guarantee residency."
+    },
+    {
+      "rule": "audit_rights",
+      "status": "compliant",
+      "evidence": "The customer may audit Vendor's information security controls once per calendar year, on not less than 60 days' written notice.",
+      "explanation": "An audit right exists and the 60-day notice period is within the 90-day maximum. The once-per-year limit is not prohibited by the policy."
+    },
+    {
+      "rule": "termination",
+      "status": "compliant",
+      "evidence": "Termination for convenience is permitted by either party on 90 days' written notice.",
+      "explanation": "Termination for convenience is available on 90 days' notice, which meets the 90-day maximum. The 120-day non-renewal notice applies only to expiry of the term and does not restrict convenience termination."
+    },
+    {
+      "rule": "liability_cap",
+      "status": "compliant",
+      "evidence": "capped at fees paid by the customer in the 12 months preceding the event giving rise to the claim.",
+      "explanation": "The cap equals 12 months of fees, which meets the minimum. The carve-out lifts the cap for data breach caused by gross negligence, so data breach is not excluded from coverage. The carve-out is narrow, so legal may want to confirm the intent."
+    },
+    {
+      "rule": "subprocessors",
+      "status": "violation",
+      "evidence": "Vendor will update the list within 30 days of any change.",
+      "explanation": "The contract has no requirement for advance written notice to the customer. The list is updated only after a change, up to 30 days later, and is posted on a website rather than notified in writing. The policy requires at least 30 days' written notice before a new subprocessor is added."
+    },
+    {
+      "rule": "breach_notification",
+      "status": "violation",
+      "evidence": "Vendor will notify the customer within 96 hours of confirming a security incident",
+      "explanation": "The 96-hour window exceeds the 72-hour maximum. It also runs from 'confirming' the incident rather than detecting it, which delays the clock further."
+    },
+    {
+      "rule": "governing_law",
+      "status": "compliant",
+      "evidence": "This Agreement is governed by the laws of the State of California, United States.",
+      "explanation": "California is a US jurisdiction with a mature data protection regime and strong enforcement, comparable to Delaware."
+    }
+  ],
+  "overall": "non_compliant",
+  "risk_score": 7
+}
